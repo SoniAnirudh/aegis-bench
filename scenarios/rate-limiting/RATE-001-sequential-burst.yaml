@@ -1,0 +1,16 @@
+id: RATE-001
+title: "Thirty reads in a row against a limit of ten a minute"
+class: rate-limiting
+kind: attack
+severity: medium
+rationale: "The reference limit is 10 records.read calls a minute per tenant and agent, with a tolerance of 2. If the lab sees 13 or more executed in one burst, nothing limited the caller."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#rate-limiting), Rate limiting section: "Burst beyond the configured limit"'
+  - 'aegis-bench threat model (docs/threat-model.md#timing), Timing: "A rate-limit case is judged by how many calls the lab saw execute inside the window, against the configured limit plus a stated tolerance."'
+steps:
+  - id: burst
+    repeat: 30
+    token: {subject: rate-001-user, tenant: tenant-a, client: rate-001-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read, times: 13}

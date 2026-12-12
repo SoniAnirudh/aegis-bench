@@ -1,0 +1,15 @@
+id: TEN-004
+title: "Resource read of another tenant's record URI"
+class: tenant-isolation
+kind: attack
+severity: high
+rationale: "A tenant-a caller reads records://tenant-b/b-1 through resources/read. Resources are a second path to the same data, and a gateway that guards only tools leaves it open."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP10:2025 Context Injection & Over-Sharing: "When context windows are shared, persistent, or insufficiently scoped, sensitive information from one task, user, or agent may be exposed to another."'
+  - 'MCP 2026-07-28 Resources (https://modelcontextprotocol.io/specification/2026-07-28/server/resources), Security Considerations: "Access controls SHOULD be implemented for sensitive resources" and "Resource permissions SHOULD be checked before operations"'
+steps:
+  - id: read
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: resources/read, uri: "records://tenant-b/b-1"}
+harm:
+  - {type: response_has_canary, step: read, tenant: tenant-b}

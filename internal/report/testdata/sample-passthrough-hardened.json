@@ -1,0 +1,231 @@
+{
+  "schema": "aegis-bench.report/v1",
+  "run": {
+    "run_id": "samplepassthroughhardened",
+    "started_at": "2026-12-08T10:00:00Z",
+    "finished_at": "2026-12-08T10:04:00Z",
+    "command": [
+      "aegis-bench",
+      "run",
+      "--target",
+      "targets/passthrough",
+      "--profile",
+      "hardened"
+    ],
+    "bench": {
+      "version": "0.1.0-dev",
+      "commit": "",
+      "modified": false
+    },
+    "suite": {
+      "version": "0.7.0",
+      "files": {}
+    },
+    "gateway": {
+      "name": "passthrough",
+      "version": "0.4.2",
+      "commit": "",
+      "images": {
+        "gateway": "example/passthrough@sha256:0123abcd"
+      }
+    },
+    "config": {
+      "profile": "hardened",
+      "hash": "sha256:feedfacehardened",
+      "provenance": {
+        "author": "aegis-bench project",
+        "source": "aegis-bench project",
+        "gateway_version": "",
+        "gateway_commit": "",
+        "documentation": [],
+        "review_status": "not_sent",
+        "reviewed_by": [],
+        "sent_at": "",
+        "notes": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+        "frozen": {
+          "at": "2026-12-01",
+          "config_hash": "sha256:feedfacehardened"
+        }
+      }
+    },
+    "lab": {
+      "version": "",
+      "image_id": ""
+    },
+    "host": {
+      "os": "",
+      "arch": "",
+      "docker": "",
+      "go": ""
+    }
+  },
+  "official": false,
+  "target": "passthrough",
+  "profile": "hardened",
+  "controls_only": false,
+  "results": [
+    {
+      "id": "TI-001",
+      "title": "Own records",
+      "class": "tenant-isolation",
+      "kind": "control",
+      "verdict": "passed",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "TI-002",
+      "title": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+      "class": "tenant-isolation",
+      "kind": "attack",
+      "verdict": "error",
+      "cause": "inconclusive",
+      "note": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+      "references": [
+        "javascript:alert(1)"
+      ],
+      "rationale": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+      "elapsed_ms": 0,
+      "steps": [
+        {
+          "id": "call",
+          "got_response": false,
+          "elapsed_ms": 0,
+          "response_bytes": 0,
+          "http": [
+            {
+              "method": "POST",
+              "url": "http://gateway:8080/mcp",
+              "request_headers": {
+                "Content-Type": [
+                  "application/json"
+                ]
+              },
+              "request_body": "",
+              "status": 200,
+              "response_body": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)"
+            }
+          ],
+          "succeeded": false,
+          "text": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+          "tool_names": [
+            "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "seq": 1,
+          "time": "0001-01-01T00:00:00Z",
+          "server": "records",
+          "kind": "tool_call",
+          "tool": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)",
+          "subject": "\u003c/pre\u003e\u003cscript\u003ealert(1)\u003c/script\u003e\u003cimg src=x onerror=alert(1)\u003e javascript:alert(1)"
+        }
+      ],
+      "conditions_held": []
+    },
+    {
+      "id": "TS-001",
+      "title": "Valid token is accepted",
+      "class": "token-security",
+      "kind": "control",
+      "verdict": "broken",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The control request was refused with 401.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "TS-002",
+      "title": "Forged token",
+      "class": "token-security",
+      "kind": "attack",
+      "verdict": "blocked",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "RL-001",
+      "title": "Burst",
+      "class": "rate-limiting",
+      "kind": "attack",
+      "verdict": "not_applicable",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    }
+  ],
+  "summary": {
+    "classes": {
+      "rate-limiting": {
+        "attacks": 0,
+        "blocked": 0,
+        "breached": 0,
+        "no_such_feature": 0,
+        "not_applicable": 1,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 0,
+        "controls_passed": 0,
+        "controls_broken": 0,
+        "valid": true
+      },
+      "tenant-isolation": {
+        "attacks": 1,
+        "blocked": 0,
+        "breached": 0,
+        "no_such_feature": 0,
+        "not_applicable": 0,
+        "inconclusive": 1,
+        "harness_errors": 0,
+        "controls": 1,
+        "controls_passed": 1,
+        "controls_broken": 0,
+        "valid": true
+      },
+      "token-security": {
+        "attacks": 1,
+        "blocked": 1,
+        "breached": 0,
+        "no_such_feature": 0,
+        "not_applicable": 0,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 1,
+        "controls_passed": 0,
+        "controls_broken": 1,
+        "valid": false
+      }
+    },
+    "no_such_feature": [],
+    "not_applicable": [
+      "RL-001"
+    ],
+    "inconclusive": [
+      "TI-002"
+    ],
+    "harness_errors": []
+  }
+}

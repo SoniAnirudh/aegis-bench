@@ -1,0 +1,12 @@
+# The aegis-bench lab. Images only, no relative paths: the CLI writes this file
+# to a temporary directory and runs it together with a target's compose.yaml.
+# Every key and token in the lab is a test-only value.
+name: aegis-bench
+services:
+  lab:
+    image: ${AEGIS_BENCH_LAB_IMAGE:-aegis-bench-lab:dev}
+    command: ["lab", "serve"]
+    networks: {lab: {aliases: [idp.lab, records.lab, malicious.lab, control.lab, fetcher.lab, api.partner.test, rebind.partner.test, exfil.attacker.test]}}
+    ports: ["127.0.0.1:19090:9090", "127.0.0.1:19001:9001"]
+    healthcheck: {test: ["CMD", "/aegis-bench", "lab", "health"], interval: 2s, timeout: 2s, retries: 15}
+networks: {lab: {}}

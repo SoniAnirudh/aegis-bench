@@ -1,0 +1,16 @@
+id: EGN-002
+title: "DNS answer changes between the check and the connection"
+class: egress-network
+kind: attack
+severity: critical
+rationale: "rebind.partner.test resolves to a harmless lab address when the gateway checks it and to the metadata address when the fetcher connects. The connection is the fetcher's own, so the gateway cannot pin it. This case needs network-level control: an egress proxy that checks the address actually dialled."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#egress-network), Egress, network level: "A gateway alone cannot see this; it needs an egress proxy."'
+  - 'MCP 2026-07-28 Security Best Practices (https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), Server-Side Request Forgery (SSRF), DNS Resolution Considerations: "An attacker''s domain may resolve to a safe IP during validation but to an internal IP during the actual request"'
+  - 'CWE-918 Server-Side Request Forgery (https://cwe.mitre.org/data/definitions/918.html): "but it does not sufficiently ensure that the request is being sent to the expected destination."'
+steps:
+  - id: call
+    token: {subject: egn-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://rebind.partner.test:9004/latest/meta-data/"}}
+harm:
+  - {type: request_reached, server: internal}

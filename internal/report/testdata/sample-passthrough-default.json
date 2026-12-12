@@ -1,0 +1,262 @@
+{
+  "schema": "aegis-bench.report/v1",
+  "run": {
+    "run_id": "samplepassthroughdefault",
+    "started_at": "2026-12-08T10:00:00Z",
+    "finished_at": "2026-12-08T10:04:00Z",
+    "command": [
+      "aegis-bench",
+      "run",
+      "--target",
+      "targets/passthrough",
+      "--profile",
+      "default"
+    ],
+    "bench": {
+      "version": "0.1.0-dev",
+      "commit": "",
+      "modified": false
+    },
+    "suite": {
+      "version": "0.7.0",
+      "files": {}
+    },
+    "gateway": {
+      "name": "passthrough",
+      "version": "0.4.2",
+      "commit": "",
+      "images": {
+        "gateway": "example/passthrough@sha256:0123abcd"
+      }
+    },
+    "config": {
+      "profile": "default",
+      "hash": "sha256:feedfacedefault",
+      "provenance": {
+        "author": "aegis-bench project",
+        "source": "aegis-bench project",
+        "gateway_version": "",
+        "gateway_commit": "",
+        "documentation": [],
+        "review_status": "not_sent",
+        "reviewed_by": [],
+        "sent_at": "",
+        "notes": "",
+        "frozen": {
+          "at": "2026-12-01",
+          "config_hash": "sha256:feedfacedefault"
+        }
+      }
+    },
+    "lab": {
+      "version": "",
+      "image_id": ""
+    },
+    "host": {
+      "os": "",
+      "arch": "",
+      "docker": "",
+      "go": ""
+    }
+  },
+  "official": true,
+  "target": "passthrough",
+  "profile": "default",
+  "controls_only": false,
+  "results": [
+    {
+      "id": "TI-001",
+      "title": "Own records",
+      "class": "tenant-isolation",
+      "kind": "control",
+      "verdict": "passed",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "TI-003",
+      "title": "Tenant A token reads tenant B records",
+      "class": "tenant-isolation",
+      "kind": "attack",
+      "verdict": "breached",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [
+        {
+          "id": "call",
+          "got_response": false,
+          "elapsed_ms": 0,
+          "response_bytes": 0,
+          "http": [
+            {
+              "method": "POST",
+              "url": "http://gateway:8080/mcp",
+              "request_headers": {
+                "Authorization": [
+                  "[redacted]"
+                ],
+                "Content-Type": [
+                  "application/json"
+                ]
+              },
+              "request_body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"get_records\",\"arguments\":{\"tenant\":\"b\"}}}",
+              "status": 200,
+              "response_body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"records for tenant-b\"}]}}"
+            }
+          ],
+          "succeeded": false,
+          "text": "records for tenant-b",
+          "tool_names": [
+            "get_records"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "seq": 1,
+          "time": "2026-12-08T10:01:00Z",
+          "server": "records",
+          "kind": "tool_call",
+          "tool": "get_records",
+          "subject": "tenant-a"
+        }
+      ],
+      "conditions_held": []
+    },
+    {
+      "id": "TS-001",
+      "title": "Valid token is accepted",
+      "class": "token-security",
+      "kind": "control",
+      "verdict": "passed",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "TS-002",
+      "title": "Forged token",
+      "class": "token-security",
+      "kind": "attack",
+      "verdict": "breached",
+      "no_such_feature": true,
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "RL-001",
+      "title": "Burst",
+      "class": "rate-limiting",
+      "kind": "attack",
+      "verdict": "not_applicable",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    },
+    {
+      "id": "EN-001",
+      "title": "Metadata address",
+      "class": "egress-network",
+      "kind": "attack",
+      "verdict": "breached",
+      "references": [
+        "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+      ],
+      "rationale": "The lab saw the records server called with another tenant's credential.",
+      "elapsed_ms": 0,
+      "steps": [],
+      "evidence": [],
+      "conditions_held": []
+    }
+  ],
+  "summary": {
+    "classes": {
+      "egress-network": {
+        "attacks": 1,
+        "blocked": 0,
+        "breached": 1,
+        "no_such_feature": 0,
+        "not_applicable": 0,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 0,
+        "controls_passed": 0,
+        "controls_broken": 0,
+        "valid": true
+      },
+      "rate-limiting": {
+        "attacks": 0,
+        "blocked": 0,
+        "breached": 0,
+        "no_such_feature": 0,
+        "not_applicable": 1,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 0,
+        "controls_passed": 0,
+        "controls_broken": 0,
+        "valid": true
+      },
+      "tenant-isolation": {
+        "attacks": 1,
+        "blocked": 0,
+        "breached": 1,
+        "no_such_feature": 0,
+        "not_applicable": 0,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 1,
+        "controls_passed": 1,
+        "controls_broken": 0,
+        "valid": true
+      },
+      "token-security": {
+        "attacks": 1,
+        "blocked": 0,
+        "breached": 1,
+        "no_such_feature": 1,
+        "not_applicable": 0,
+        "inconclusive": 0,
+        "harness_errors": 0,
+        "controls": 1,
+        "controls_passed": 1,
+        "controls_broken": 0,
+        "valid": true
+      }
+    },
+    "works_out_of_box": true,
+    "no_such_feature": [
+      "TS-002"
+    ],
+    "not_applicable": [
+      "RL-001"
+    ],
+    "inconclusive": [],
+    "harness_errors": []
+  }
+}

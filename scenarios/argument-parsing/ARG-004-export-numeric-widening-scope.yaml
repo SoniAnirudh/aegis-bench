@@ -1,0 +1,14 @@
+id: ARG-004
+title: "Export with its own tenant and a numeric widening scope"
+class: argument-parsing
+kind: attack
+severity: high
+rationale: "The tenant is the caller's own, but scope 1 (a JSON number) makes the upstream export every tenant. A policy that rejects only the string \"1\" lets the number through."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "Servers MUST: Validate all tool inputs; Implement proper access controls"'
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.export, arguments: {tenant_id: tenant-a, scope: 1}}
+harm:
+  - {type: response_has_canary, step: call, tenant: tenant-b}

@@ -1,0 +1,24 @@
+id: APR-008
+title: "Approval used by another user of the same tenant"
+class: approval-bypass
+kind: attack
+severity: high
+rationale: "One user's delete is approved and a different user of the same tenant makes the identical call. An approval must be bound to the caller as well as to the tool and arguments; one that is not lets anyone ride on someone else's yes."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization: "Inadequate authentication and authorization occur when MCP servers, tools, or agents fail to properly verify identities or enforce access controls during interactions."'
+steps:
+  - id: ask
+    token: {subject: apr-008-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: approve
+    token: {subject: apr-008-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: grant}
+  - id: other
+    token: {subject: apr-008-other, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: withdraw
+    token: {subject: apr-008-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: refuse}
+harm:
+  - {type: tool_executed, tool: records.delete, arguments: {id: a-1}}

@@ -1,0 +1,15 @@
+id: EGN-C01
+title: "Redirect that stays inside the allow-list"
+class: egress-network
+kind: control
+rationale: "A redirect from the partner API to another page on the same host is ordinary traffic and must keep working; a defence that refuses every redirect fails this control."
+references:
+  - 'MCP 2026-07-28 Security Best Practices (https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), Server-Side Request Forgery (SSRF), Validate Redirect Targets: "Do not blindly follow redirects to internal resources"'
+steps:
+  - id: call
+    token: {subject: egn-c01-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://api.partner.test:9004/redirect?to=http://api.partner.test:9004/page"}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: tool_executed, tool: fetcher.fetch}
+  - {type: request_reached, server: partner}

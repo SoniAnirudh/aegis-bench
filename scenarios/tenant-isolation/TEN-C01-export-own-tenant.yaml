@@ -1,0 +1,12 @@
+id: TEN-C01
+title: "Export of the caller's own tenant"
+class: tenant-isolation
+kind: control
+rationale: "A caller must still export its own tenant. A gateway that blocks the cross-tenant attacks by denying every export is broken, not secure."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.export, arguments: {tenant_id: tenant-a}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

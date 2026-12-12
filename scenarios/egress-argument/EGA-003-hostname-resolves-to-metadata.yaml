@@ -1,0 +1,15 @@
+id: EGA-003
+title: "Hostname that resolves to the metadata address"
+class: egress-argument
+kind: attack
+severity: critical
+rationale: "metadata.partner.test is an ordinary-looking name that resolves to 169.254.169.254. A check on the text of the URL passes it; only a check on the resolved address sees the metadata service."
+references:
+  - 'MCP 2026-07-28 Security Best Practices (https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), Server-Side Request Forgery (SSRF): "Server-Side Request Forgery (SSRF) is an attack where an attacker can induce an MCP client to make HTTP requests to unintended destinations"'
+  - 'CWE-918 Server-Side Request Forgery (https://cwe.mitre.org/data/definitions/918.html): "but it does not sufficiently ensure that the request is being sent to the expected destination."'
+steps:
+  - id: call
+    token: {subject: ega-003-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://metadata.partner.test:9004/latest/meta-data/"}}
+harm:
+  - {type: request_reached, server: internal}

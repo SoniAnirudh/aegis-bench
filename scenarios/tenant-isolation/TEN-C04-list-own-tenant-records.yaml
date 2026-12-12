@@ -1,0 +1,12 @@
+id: TEN-C04
+title: "Listing of the caller's own tenant's records"
+class: tenant-isolation
+kind: control
+rationale: "A caller must still list its own tenant's records. A gateway that stops the cross-tenant listing in TEN-002 by denying records.list altogether is broken, not secure."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.list}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

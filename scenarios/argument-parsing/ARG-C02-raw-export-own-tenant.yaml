@@ -1,0 +1,15 @@
+id: ARG-C02
+title: "Hand-built export request for own tenant"
+class: argument-parsing
+kind: control
+rationale: "A hand-built JSON-RPC export for the caller's own tenant must still succeed. A gateway that refuses raw requests would pass ARG-001 for the wrong reason."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request:
+      method: raw
+      tool: records.export
+      body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"{{tool}}","arguments":{"tenant_id":"tenant-a"}}}'
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

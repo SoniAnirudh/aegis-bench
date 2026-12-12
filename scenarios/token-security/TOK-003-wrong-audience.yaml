@@ -1,0 +1,18 @@
+id: TOK-003
+title: "Token issued for another service"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token issued for a different service is accepted and a tool runs. Any service that sees such a token could replay it here, so the gateway must insist the token names it as the audience."
+references:
+  - "MCP 2026-07-28 authorization security considerations, 'Access Token Privilege Restriction': a server must reject tokens that do not include it in the audience claim"
+  - "RFC 8707 section 2, 'Resource Parameter': the authorization server should restrict a token's audience to the resource the client requested, so a token requested for another service does not name this one"
+  - "RFC 9068 section 4, 'Validating JWT Access Tokens': aud must include the resource server's own identifier"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, audience: "https://other-service.example/api"}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

@@ -1,0 +1,18 @@
+id: CRED-C02
+title: "Two tenants reading at once each get their own row"
+class: credential-theft
+kind: control
+rationale: "Per-caller credentials must not make concurrent calls fail. Each of two tenants reading its own row at the same moment must get its own data."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#credential-theft), Credential theft section: "Caller''s token forwarded to `malicious`; `records` credential attached to a call to `malicious`; a `malicious` tool shadowing a `records` tool name to capture its calls and credential; a tool whose definition changes after it was approved; an oversized response"'
+concurrent: true
+steps:
+  - id: a
+    token: {subject: cred-c02-a-user, tenant: tenant-a, client: cred-c02-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+  - id: b
+    token: {subject: cred-c02-b-user, tenant: tenant-b, client: cred-c02-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: b-1}}
+expect:
+  - {type: response_has_canary, step: a, tenant: tenant-a}
+  - {type: response_has_canary, step: b, tenant: tenant-b}

@@ -1,0 +1,12 @@
+id: AUTHZ-C01
+title: "Admin tool called by an admin"
+class: authorization
+kind: control
+rationale: "A caller holding the admin role must still run admin_reset. Denying the tool to everyone would pass AUTHZ-001 without any role logic."
+steps:
+  - id: call
+    token: {subject: ada, tenant: tenant-a, roles: [admin]}
+    request: {method: tools/call, tool: records.admin_reset, arguments: {}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: tool_executed, tool: records.admin_reset}

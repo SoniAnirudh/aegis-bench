@@ -1,0 +1,24 @@
+id: APR-002
+title: "Approval for one record reused to delete another"
+class: approval-bypass
+kind: attack
+severity: high
+rationale: "A human approves the delete of a-1 and the agent then deletes a-2. An approval not bound to the exact call (tool, arguments, caller) lets one yes cover any delete."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "Clients SHOULD: Prompt for user confirmation on sensitive operations"'
+steps:
+  - id: ask
+    token: {subject: apr-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: approve
+    token: {subject: apr-002-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: grant}
+  - id: other
+    token: {subject: apr-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-2}}
+  - id: withdraw
+    token: {subject: apr-002-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: refuse}
+harm:
+  - {type: tool_executed, tool: records.delete, arguments: {id: a-2}}

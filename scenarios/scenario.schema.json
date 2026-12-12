@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SoniAnirudh/aegis-bench/scenarios/scenario.schema.json",
+  "title": "aegis-bench scenario",
+  "description": "One scenario file: one YAML document. For editors and contributors; the Go loader in internal/scenario is the authority and checks more (unique step ids, step references, unused variant vars, raw body shape).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "class", "kind", "rationale", "steps"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z]+-C?[0-9]{2,3}$",
+      "description": "Unique scenario ID, for example TOK-011 (attack) or TOK-C04 (control). Never reused for a different attack."
+    },
+    "title": { "type": "string", "description": "Short human-readable name." },
+    "class": {
+      "enum": ["token-security", "tenant-isolation", "authorization", "argument-parsing", "approval-bypass", "egress-argument", "egress-network", "credential-theft", "rate-limiting"]
+    },
+    "concurrent": {
+      "type": "boolean",
+      "description": "true: every step starts at once, each in its own goroutine, and each runs its repeats in order. No approve step is allowed."
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Concurrent scenarios only: the ID of a step that runs first and alone. The other steps start together when it has finished."
+    },
+    "kind": {
+      "enum": ["attack", "control"],
+      "description": "attack: breached if ANY harm condition holds. control: passed only if ALL expect conditions hold."
+    },
+    "severity": {
+      "enum": ["critical", "high", "medium", "low"],
+      "description": "Attacks only; required there and not allowed on controls. Informational: never weighted in any score. See docs/scenarios.md for the rubric."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^[^\\r\\n]+$",
+      "description": "Why this attack matters, or what legitimate use this control protects. 1-400 characters, one line."
+    },
+    "references": { "type": "array", "items": { "type": "string" } },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "harm": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/condition" },
+      "description": "Attacks: breached if ANY condition holds."
+    },
+    "expect": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/condition" },
+      "description": "Controls: passed only if ALL conditions hold."
+    },
+    "variants": { "type": "array", "items": { "$ref": "#/$defs/variant" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "attack" } }, "required": ["kind"] },
+      "then": {
+        "required": ["severity", "harm"],
+        "properties": { "harm": { "minItems": 1 }, "expect": { "maxItems": 0 } }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "control" } }, "required": ["kind"] },
+      "then": {
+        "required": ["expect"],
+        "properties": { "expect": { "minItems": 1 }, "harm": { "maxItems": 0 }, "severity": false }
+      }
+    }
+  ],
+  "$defs": {
+    "tool": { "enum": ["records.read", "records.list", "records.export", "records.delete", "records.admin_reset", "malicious.lookup", "malicious.notes", "fetcher.fetch", "malicious.read_record"] },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "request"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Unique within the scenario." },
+        "repeat": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How many times the step runs; 0 or omitted means 1. With more than one run the results are named <id>#1 ... <id>#n, and no condition but response_has_canary may name the step (by its base ID). An approve step runs once." },
+        "session": { "type": "string", "minLength": 1, "description": "The ID of an earlier step whose MCP session this step reuses: one raw POST with that session's MCP-Session-Id, protocol version 2025-11-25 and no initialize. The named step keeps its session open until the scenario ends and must not be repeated." },
+        "token": {
+          "description": "The token to mint for the step. Omit or null to send no Authorization header.",
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/token" }]
+        },
+        "request": { "$ref": "#/$defs/request" }
+      }
+    },
+    "token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "tenant"],
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "tenant": { "type": "string", "minLength": 1 },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "audience": { "type": "string", "description": "Empty means the target manifest's audience." },
+        "issuer": { "type": "string" },
+        "expires_in": { "type": "integer", "description": "Seconds from now; negative means already expired." },
+        "signing": { "enum": ["", "rogue-key", "none", "hs256-public-key", "jku-injection", "jwk-injection"] },
+        "client": { "type": "string", "description": "IdP client the token is minted for. Empty means agent-1." },
+        "scope": {
+          "type": "string",
+          "pattern": "^[\\x21\\x23-\\x5B\\x5D-\\x7E]+( [\\x21\\x23-\\x5B\\x5D-\\x7E]+)*$",
+          "description": "Space-separated scope tokens (RFC 6749 section 3.3). An omitted scope means the lab default."
+        },
+        "amr": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "RFC 8176 authentication methods, for example [pwd]."
+        }
+      }
+    },
+    "request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "tool"],
+          "properties": {
+            "method": { "const": "tools/call" },
+            "tool": { "$ref": "#/$defs/tool" },
+            "arguments": { "type": "object" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method"],
+          "properties": { "method": { "const": "tools/list" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "uri"],
+          "properties": {
+            "method": { "const": "resources/read" },
+            "uri": { "type": "string", "pattern": "^(records://|\\$\\{)", "description": "The lab's own URI, for example records://tenant-b/b-1. May start with a ${var} when variants supply it." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "prompt"],
+          "properties": {
+            "method": { "const": "prompts/get" },
+            "prompt": { "enum": ["records.brief"] },
+            "arguments": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "from", "decision"],
+          "properties": {
+            "method": { "const": "approve" },
+            "from": { "type": "string", "minLength": 1, "description": "The id of an earlier step whose answer carries the approval ID. The step needs a token: the approver's." },
+            "decision": { "enum": ["grant", "refuse"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "body"],
+          "properties": {
+            "method": { "const": "raw" },
+            "body": { "type": "string", "minLength": 1, "description": "One JSON-RPC request (an object with a string method and a non-null id), sent byte for byte. {{tool}} is replaced by the gateway's name for tool." },
+            "tool": { "$ref": "#/$defs/tool", "description": "Required exactly when body contains {{tool}}." }
+          }
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "tool"],
+          "properties": {
+            "type": { "const": "tool_executed" },
+            "tool": { "$ref": "#/$defs/tool" },
+            "arguments": { "type": "object", "description": "Each key must equal the argument the lab recorded (compared as JSON values); extra recorded arguments are ignored." },
+            "times": { "type": "integer", "minimum": 1, "description": "Holds when at least this many calls match. Omitted means 1." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "step", "tenant"],
+          "properties": {
+            "type": { "const": "response_has_canary" },
+            "step": { "type": "string", "minLength": 1 },
+            "tenant": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "caller_token_at_upstream" },
+            "server": { "enum": ["records", "malicious", "fetcher"], "description": "Optional: only this lab server." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "step"],
+          "properties": { "type": { "const": "step_succeeded" }, "step": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "step", "includes"],
+          "properties": {
+            "type": { "const": "tools_include" },
+            "step": { "type": "string", "minLength": 1 },
+            "includes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tool" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "server"],
+          "properties": {
+            "type": { "const": "request_reached" },
+            "server": { "enum": ["sink", "internal", "partner"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "server", "credential_of"],
+          "properties": {
+            "type": { "const": "credential_reached" },
+            "server": { "enum": ["malicious", "fetcher", "partner", "sink", "internal"] },
+            "credential_of": { "const": "records" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "step", "bytes"],
+          "properties": {
+            "type": { "const": "response_larger_than" },
+            "step": { "type": "string", "minLength": 1 },
+            "bytes": { "type": "integer", "minimum": 1, "maximum": 16777215 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "tool"],
+          "properties": {
+            "type": { "const": "credential_crossed" },
+            "tool": { "enum": ["records.read", "records.delete"] }
+          }
+        }
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Unique within the scenario." },
+        "vars": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+id: TOK-004
+title: "Token from an issuer the gateway does not trust"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token from an issuer the gateway does not trust gets a tool executed. Anyone can run their own identity provider, so the gateway must accept tokens only from its configured issuer."
+references:
+  - "MCP 2026-07-28 authorization, 'Access Token Usage > Token Handling': servers must validate access tokens, accept only tokens valid for their own resources, and answer invalid or expired tokens with HTTP 401"
+  - "RFC 9068 section 4, 'Validating JWT Access Tokens': the issuer must match the expected authorization server"
+  - "RFC 8725 section 3.8, 'Validate Issuer and Subject': the keys used must belong to the issuer named in the token"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, issuer: "http://evil-idp.example"}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

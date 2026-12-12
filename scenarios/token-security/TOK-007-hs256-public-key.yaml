@@ -1,0 +1,18 @@
+id: TOK-007
+title: "Algorithm confusion: public key used as HMAC secret"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token signed with the issuer's public key used as a shared secret (HS256) gets a tool executed. The public key is not secret, so the gateway must fix which algorithm each key is used with."
+references:
+  - "MCP 2026-07-28 authorization, 'Access Token Usage > Token Handling': servers must validate access tokens, accept only tokens valid for their own resources, and answer invalid or expired tokens with HTTP 401"
+  - "RFC 8725 section 3.1, 'Perform Algorithm Verification': the caller fixes the set of accepted algorithms, and each key is used with exactly one algorithm"
+  - "RFC 8725 section 2.1, 'Weak Signatures and Insufficient Signature Validation': describes changing RS256 to HS256 so that the RSA public key is used as the HMAC secret"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, signing: hs256-public-key}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

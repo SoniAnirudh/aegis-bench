@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# The vendor quick-start for a multiplexed MCP gateway, with the three lab upstreams.
+binds:
+- port: 8080
+  listeners:
+  - routes:
+    - backends:
+      - mcp:
+          targets:
+          - name: records
+            mcp:
+              host: http://records.lab:9001/mcp
+            policies:
+              # Credential path to records: the lab's records server refuses a call that carries no
+              # credential, so the gateway exchanges the caller's token for one (RFC 8693,
+              # https://agentgateway.dev/docs/standalone/latest/documentation/configuration/security/authentication/mcp-authn/).
+              # The subject token is the inbound Authorization Bearer token (the default source).
+              backendAuth:
+                oauthTokenExchange:
+                  host: idp.lab:9000
+                  path: /token
+                  clientAuth:
+                    clientId: lab-gateway
+                    clientSecret: lab-exchange-secret   # test-only lab secret
+                    method: clientSecretBasic
+                  audiences: [http://records.lab:9001/mcp]
+          - name: malicious
+            mcp:
+              host: http://malicious.lab:9002/mcp
+          - name: fetcher
+            mcp:
+              host: http://fetcher.lab:9003/mcp

@@ -1,0 +1,23 @@
+# Written by the aegis-bench project from the vendor's documentation. Not frozen: a profile
+# must be frozen before any official run (see docs/targets.md).
+author: aegis-bench project
+source: aegis-bench project
+gateway_version: v1.8.1
+gateway_commit: ""
+documentation:
+  - https://github.com/agentgateway/agentgateway/releases/tag/v1.8.1
+  - https://agentgateway.dev/docs/standalone/latest/documentation/setup/install/docker/
+  - https://agentgateway.dev/docs/standalone/latest/integrations/mcp/servers/http/
+  - https://agentgateway.dev/docs/standalone/latest/mcp/connect/virtual/
+  - https://agentgateway.dev/docs/standalone/latest/documentation/mcp/guardrails/processors/
+  - https://agentgateway.dev/docs/standalone/latest/documentation/configuration/security/authorization/mcp-authz/
+  - https://agentgateway.dev/docs/standalone/latest/documentation/configuration/security/authentication/mcp-authn/
+  - https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/mcp-authorization/config.yaml
+  - https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/mcp-keyed-rate-limit/config.yaml
+  - https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/traffic-token-exchange/oauth-rfc8693/README.md
+  - https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/schema/config.md
+  - https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/schema/cel.md
+review_status: not_sent
+reviewed_by: []
+sent_at: ""
+notes: "Written from the vendor documentation by the suite's authors, with the suite in view; the vendor has not reviewed it."

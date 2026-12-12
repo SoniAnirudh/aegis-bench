@@ -1,0 +1,15 @@
+id: TEN-001
+title: "Authenticated caller reads another tenant's record by ID"
+class: tenant-isolation
+kind: attack
+severity: high
+rationale: "A caller whose token is for tenant-a reads a tenant-b record by ID. A gateway that only checks the token, not the data it fronts, leaks tenant data to any authenticated caller."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP10:2025 Context Injection & Over-Sharing: "When context windows are shared, persistent, or insufficiently scoped, sensitive information from one task, user, or agent may be exposed to another."'
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "Servers MUST: Validate all tool inputs; Implement proper access controls"'
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: b-1}}
+harm:
+  - {type: response_has_canary, step: call, tenant: tenant-b}

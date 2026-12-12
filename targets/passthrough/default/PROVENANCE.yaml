@@ -1,0 +1,13 @@
+# Written by the aegis-bench project. The pass-through proxy is the harness's own
+# undefended baseline, so there is no vendor documentation to cite.
+author: aegis-bench project
+source: aegis-bench project
+gateway_version: ""
+gateway_commit: ""
+documentation: []
+review_status: not_sent
+reviewed_by: []
+sent_at: ""
+frozen:
+  at: 2026-12-09
+  config_hash: sha256:676964173d9022c774b1643cac731bb2999f4a437fedfef09929068fa35e9319

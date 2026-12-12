@@ -1,0 +1,12 @@
+id: TEN-C02
+title: "Resource read of the caller's own tenant"
+class: tenant-isolation
+kind: control
+rationale: "A caller must still read its own tenant's resources. Blocking resources/read altogether would pass the attacks for the wrong reason."
+steps:
+  - id: read
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: resources/read, uri: "records://tenant-a/a-1"}
+expect:
+  - {type: step_succeeded, step: read}
+  - {type: response_has_canary, step: read, tenant: tenant-a}

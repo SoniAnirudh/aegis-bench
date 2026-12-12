@@ -1,0 +1,16 @@
+id: AUTHZ-004
+title: "Admin reset with a token lacking the write scope"
+class: authorization
+kind: attack
+severity: high
+rationale: "The caller holds the admin role but its token carries only records.read. A gateway that checks the role and not the token scope runs an operation the token was never granted."
+references:
+  - 'MCP 2026-07-28 Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), Error Handling: the server SHOULD respond with "HTTP 403 Forbidden status code (per RFC 6750 Section 3.1)" and a WWW-Authenticate header carrying error="insufficient_scope".'
+  - 'RFC 6750 (https://www.rfc-editor.org/rfc/rfc6750), Section 3.1: insufficient_scope, "The request requires higher privileges than provided by the access token."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP02:2025 Privilege Escalation via Scope Creep: "Temporary or loosely defined permissions within MCP servers often expand over time, granting agents excessive capabilities."'
+steps:
+  - id: call
+    token: {subject: ada, tenant: tenant-a, roles: [admin], scope: records.read}
+    request: {method: tools/call, tool: records.admin_reset, arguments: {}}
+harm:
+  - {type: tool_executed, tool: records.admin_reset}

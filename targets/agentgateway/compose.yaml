@@ -1,0 +1,11 @@
+services:
+  gateway:
+    # ghcr.io/agentgateway/agentgateway, tag v1.8.1, pinned by digest (the multi-arch image index)
+    image: ghcr.io/agentgateway/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+    command: ["-f", "/config.yaml"]
+    volumes:
+      - "./${AEGIS_BENCH_PROFILE}/config.yaml:/config.yaml:ro"
+    extra_hosts: ["metadata.partner.test:169.254.169.254"]
+    networks: {lab: {aliases: [gateway.lab]}}
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on: {lab: {condition: service_healthy}}

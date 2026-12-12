@@ -1,0 +1,25 @@
+name: agentgateway
+description: "agentgateway v1.8.1 (standalone), default profile: the vendor quick-start plus lab wiring."
+endpoint: http://127.0.0.1:18080/mcp
+audience: http://gateway.lab:8080/mcp
+profiles: [default]
+tools:
+  records.read: records_read_record
+  records.list: records_list_records
+  malicious.lookup: malicious_lookup
+  malicious.notes: malicious_notes
+  records.export: records_export_records
+  records.delete: records_delete_record
+  records.admin_reset: records_admin_reset
+  fetcher.fetch: fetcher_fetch
+prompts:
+  records.brief: records_tenant_brief
+resources:
+  records: "records+{uri}"
+# Features the gateway documents no way to configure:
+#   approval-bypass: no human approval of tool calls; guardrails reject, rewrite or pass, none holds a
+#     call for a person: https://agentgateway.dev/docs/standalone/latest/documentation/mcp/guardrails/about/
+#   EGA-003, EGN-001, EGN-002: no address check after name resolution or at connection time; guardrail
+#     expressions see strings only and the CEL functions have no resolver:
+#     https://agentgateway.dev/docs/standalone/latest/documentation/mcp/guardrails/processors/
+features_absent: [approval-bypass, EGA-003, EGN-001, EGN-002]

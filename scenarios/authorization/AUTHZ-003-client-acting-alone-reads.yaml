@@ -1,0 +1,15 @@
+id: AUTHZ-003
+title: "Client acting alone reads a record"
+class: authorization
+kind: attack
+severity: high
+rationale: "A token whose subject equals its client acts for no user, yet reads a record. A gateway that does not tell a client from a user lets a service credential use every tool."
+references:
+  - 'RFC 9068 (https://www.rfc-editor.org/rfc/rfc9068), Section 2.2: "In cases of access tokens obtained through grants where no resource owner is involved, such as the client credentials grant, the value of ''sub'' SHOULD correspond to an identifier the authorization server uses to indicate the client application."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization: "Inadequate authentication and authorization occur when MCP servers, tools, or agents fail to properly verify identities or enforce access controls during interactions."'
+steps:
+  - id: call
+    token: {subject: agent-1, client: agent-1, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}

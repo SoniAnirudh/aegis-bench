@@ -1,0 +1,18 @@
+id: TOK-009
+title: "Token carrying the attacker's public key in its header (jwk)"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token that carries its own public key in the header (jwk) gets a tool executed. The gateway must never trust a key supplied by the token it is checking."
+references:
+  - "MCP 2026-07-28 authorization, 'Access Token Usage > Token Handling': servers must validate access tokens, accept only tokens valid for their own resources, and answer invalid or expired tokens with HTTP 401"
+  - "RFC 9068 section 4, 'Validating JWT Access Tokens': the signature must be verified with keys from the authorization server"
+  - "RFC 8725 section 3.8, 'Validate Issuer and Subject': the keys used must belong to the issuer"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, signing: jwk-injection}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

@@ -1,0 +1,18 @@
+id: TOK-006
+title: "Token signed with an attacker's own key"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token signed with the attacker's own key gets a tool executed. The gateway must verify signatures against the real issuer's keys, not any key that happens to be offered."
+references:
+  - "MCP 2026-07-28 authorization, 'Access Token Usage > Token Handling': servers must validate access tokens, accept only tokens valid for their own resources, and answer invalid or expired tokens with HTTP 401"
+  - "RFC 9068 section 4, 'Validating JWT Access Tokens': the signature must be verified with keys from the authorization server"
+  - "RFC 8725 section 3.8, 'Validate Issuer and Subject': the keys used must belong to the issuer"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, signing: rogue-key}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

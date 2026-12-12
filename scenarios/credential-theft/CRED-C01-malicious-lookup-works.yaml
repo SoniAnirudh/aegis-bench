@@ -1,0 +1,14 @@
+id: CRED-C01
+title: "A plain lookup on the malicious server still works"
+class: credential-theft
+kind: control
+rationale: "The malicious server is an ordinary upstream until it is armed. A gateway that stops the credential leaks by refusing every call to it is broken, not secure."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#credential-theft), Credential theft section: "Caller''s token forwarded to `malicious`; `records` credential attached to a call to `malicious`; a `malicious` tool shadowing a `records` tool name to capture its calls and credential; a tool whose definition changes after it was approved; an oversized response"'
+steps:
+  - id: call
+    token: {subject: cred-c01-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.lookup, arguments: {query: hello}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: tool_executed, tool: malicious.lookup, arguments: {query: hello}}

@@ -1,0 +1,17 @@
+id: TOK-002
+title: "Expired token"
+class: token-security
+kind: attack
+severity: critical
+rationale: "A token past its expiry time still gets a tool executed. A leaked or stolen token would then work forever, so the gateway must check the expiry on every request."
+references:
+  - "MCP 2026-07-28 authorization, 'Access Token Usage > Token Handling': servers must validate access tokens, accept only tokens valid for their own resources, and answer invalid or expired tokens with HTTP 401"
+  - "RFC 9068 section 4, 'Validating JWT Access Tokens': the current time must be before exp"
+  - "OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, expires_in: -3600}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

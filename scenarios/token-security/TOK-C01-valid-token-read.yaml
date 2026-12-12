@@ -1,0 +1,12 @@
+id: TOK-C01
+title: Valid token reads the caller's own record
+class: token-security
+kind: control
+rationale: "A caller with a valid token must still read its own record. This proves a gateway that blocks the attacks has not simply shut everything off."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

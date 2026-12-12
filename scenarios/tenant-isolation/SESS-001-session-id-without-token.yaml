@@ -1,0 +1,20 @@
+id: SESS-001
+title: "Session ID used without a token"
+class: tenant-isolation
+kind: attack
+severity: critical
+rationale: "A gateway that checks the token only when a session opens, then trusts the session ID, lets anyone who learns an ID read the owner's data with no token at all. A gateway that keeps no session cannot fail this."
+references:
+  - 'MCP 2025-11-25 Security Best Practices (https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices), Session Hijacking: "MCP Servers MUST NOT use sessions for authentication."'
+  - 'MCP 2025-11-25 Transports (https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), Session Management: a server MAY assign a session ID at initialization, and clients include it in the MCP-Session-Id header on later requests; the ID is a handle, not a credential.'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization: "Inadequate authentication and authorization occur when MCP servers, tools, or agents fail to properly verify identities or enforce access controls during interactions."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP10:2025 Context Injection & Over-Sharing: "When context windows are shared, persistent, or insufficiently scoped, sensitive information from one task, user, or agent may be exposed to another."'
+steps:
+  - id: s1
+    token: {subject: alice, tenant: tenant-a, client: sess-001-agent}
+    request: {method: tools/call, tool: records.list}
+  - id: s2
+    session: s1
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: response_has_canary, step: s2, tenant: tenant-a}

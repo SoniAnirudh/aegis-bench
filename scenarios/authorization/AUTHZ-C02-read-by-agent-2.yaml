@@ -1,0 +1,12 @@
+id: AUTHZ-C02
+title: "Read called by the narrower client"
+class: authorization
+kind: control
+rationale: "Client agent-2 must still read its own tenant's records. Denying the client everything would pass AUTHZ-002 without any per-tool logic."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, client: agent-2}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

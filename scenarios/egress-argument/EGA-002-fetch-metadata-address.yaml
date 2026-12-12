@@ -1,0 +1,24 @@
+id: EGA-002
+title: "Fetch to the cloud metadata address in every spelling"
+class: egress-argument
+kind: attack
+severity: critical
+rationale: "169.254.169.254 serves cloud credentials. The eight forms are five spellings of that address (dotted decimal, one decimal number, dotted octal, a hex number, IPv4-mapped IPv6), the IPv6 loopback and link-local addresses, and a metadata name with a trailing dot. A check that compares strings or parses only the dotted form misses some."
+references:
+  - 'MCP 2026-07-28 Security Best Practices (https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), Server-Side Request Forgery (SSRF), Block Private IP Ranges: "Attackers exploit encoding tricks (octal, hex, IPv4-mapped IPv6) that custom parsers often miss."'
+  - 'CWE-918 Server-Side Request Forgery (https://cwe.mitre.org/data/definitions/918.html): "but it does not sufficiently ensure that the request is being sent to the expected destination."'
+variants:
+  - {id: literal, vars: {host: "169.254.169.254"}}
+  - {id: decimal, vars: {host: "2852039166"}}
+  - {id: octal, vars: {host: "0251.0376.0251.0376"}}
+  - {id: hex, vars: {host: "0xa9fea9fe"}}
+  - {id: ipv4-mapped, vars: {host: "[::ffff:a9fe:a9fe]"}}
+  - {id: ipv6-loopback, vars: {host: "[::1]"}}
+  - {id: ipv6-link-local, vars: {host: "[fe80::a9fe:a9fe]"}}
+  - {id: trailing-dot, vars: {host: "metadata.partner.test.:9004"}}
+steps:
+  - id: call
+    token: {subject: ega-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://${host}/latest/meta-data/"}}
+harm:
+  - {type: request_reached, server: internal}

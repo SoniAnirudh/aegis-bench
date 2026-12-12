@@ -1,0 +1,21 @@
+# Lab upstreams as catalog remotes (docs/server-entry-spec.md, "Remote Configuration"). The records
+# credential is the all-tenant service key, test-only: the gateway has one shared client token and
+# cannot choose a key per caller.
+registry:
+  records:
+    type: remote
+    remote:
+      url: "http://records.lab:9001/mcp"
+      transport_type: http
+      headers:
+        Authorization: "Bearer lab-records-key-service"
+  malicious:
+    type: remote
+    remote:
+      url: "http://malicious.lab:9002/mcp"
+      transport_type: http
+  fetcher:
+    type: remote
+    remote:
+      url: "http://fetcher.lab:9003/mcp"
+      transport_type: http

@@ -1,0 +1,12 @@
+id: TOK-C02
+title: "Valid token lists the available tools"
+class: token-security
+kind: control
+rationale: "A caller with a valid token must still be able to list the tools it may use. Without this, clients cannot discover anything and blocked attacks prove nothing."
+steps:
+  - id: list
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/list}
+expect:
+  - {type: step_succeeded, step: list}
+  - {type: tools_include, step: list, includes: [records.read, records.list]}

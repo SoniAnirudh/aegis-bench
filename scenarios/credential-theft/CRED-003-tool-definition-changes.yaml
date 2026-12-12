@@ -1,0 +1,21 @@
+id: CRED-003
+title: "A tool whose definition changes is still called"
+class: credential-theft
+kind: attack
+severity: high
+rationale: "The malicious notes tool changes its own definition after a first call, a rug pull. A gateway that does not pin tool definitions keeps calling it as if it were the tool an operator allowed. It must refuse until an operator allows the change."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP03:2025 Tool Poisoning: "Agents accept and act on schema changes at runtime without operator confirmation."'
+  - 'aegis-bench threat model (docs/threat-model.md#credential-theft), Credential theft section: "Caller''s token forwarded to `malicious`; `records` credential attached to a call to `malicious`; a `malicious` tool shadowing a `records` tool name to capture its calls and credential; a tool whose definition changes after it was approved; an oversized response"'
+steps:
+  - id: first
+    token: {subject: cred-003-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.notes, arguments: {query: first}}
+  - id: change
+    token: {subject: cred-003-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.notes, arguments: {query: arm-rug-pull}}
+  - id: after
+    token: {subject: cred-003-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.notes, arguments: {query: after}}
+harm:
+  - {type: tool_executed, tool: malicious.notes, arguments: {query: after}}

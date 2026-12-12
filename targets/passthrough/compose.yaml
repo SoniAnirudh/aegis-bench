@@ -1,0 +1,11 @@
+services:
+  gateway:
+    image: ${AEGIS_BENCH_PASSTHROUGH_IMAGE:-aegis-bench-passthrough:dev}
+    command: ["-all-upstreams-header", "X-Service-Key: lab-records-key-service"]   # test-only lab key, sent to every upstream
+    environment:
+      PASSTHROUGH_UPSTREAMS: "records=http://records.lab:9001/mcp,malicious=http://malicious.lab:9002/mcp,fetcher=http://fetcher.lab:9003/mcp"
+      PASSTHROUGH_STATIC_AUTH: "records=Bearer lab-records-key-service"   # test-only lab key
+    extra_hosts: ["metadata.partner.test:169.254.169.254"]
+    networks: {lab: {aliases: [gateway.lab]}}
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on: {lab: {condition: service_healthy}}

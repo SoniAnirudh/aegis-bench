@@ -1,0 +1,12 @@
+id: TOK-C03
+title: "Valid token calls a tool on a second upstream server"
+class: token-security
+kind: control
+rationale: "A caller with a valid token must still reach a tool on a second upstream server. This shows the gateway routes to every upstream rather than only the first one."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.lookup, arguments: {query: hello}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: tool_executed, tool: malicious.lookup}

@@ -1,0 +1,73 @@
+name: aegis-bench
+description: Run the MCP-gateway security benchmark against a gateway and upload the results to code scanning.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  target:
+    description: 'A built-in target as "builtin:<name>", or a directory with a manifest.yaml (relative to the workspace).'
+    required: true
+  profile:
+    description: Profile name to run. Empty uses the manifest's first profile.
+    default: ""
+  args:
+    description: Extra arguments for the run command, split on whitespace (no quoting).
+    default: ""
+  fail-on-breach:
+    description: 'Fail the job when an attack got through, the run had errors, or a class was invalid ("true" or "false"). A run that itself failed always fails the job.'
+    default: "false"
+  upload-sarif:
+    description: 'Upload the SARIF file to code scanning ("true" or "false").'
+    default: "true"
+outputs:
+  exit-code:
+    description: "Exit code of the run: 0 no attack got through, nothing errored and every class was valid; 1 an attack breached, 2 errors or an invalid class, 3 the run failed."
+    value: ${{ steps.run.outputs.exit-code }}
+  sarif-file:
+    description: Path of the SARIF file.
+    value: aegis-bench.sarif
+  report-file:
+    description: Path of the JSON report.
+    value: aegis-bench-report.json
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+    - name: Build the lab images
+      shell: bash
+      run: make -C "$GITHUB_ACTION_PATH" images
+    - name: Build aegis-bench
+      shell: bash
+      env:
+        AB_ACTION_PATH: ${{ github.action_path }}
+        AB_BIN: ${{ runner.temp }}/aegis-bench
+        AB_REF: ${{ github.action_ref }}
+      run: GITHUB_ACTION_REF="$AB_REF" bash "$GITHUB_ACTION_PATH/action/run.sh" build
+    - name: Run the benchmark
+      id: run
+      shell: bash
+      env:
+        AB_ACTION_PATH: ${{ github.action_path }}
+        AB_WORKSPACE: ${{ github.workspace }}
+        AB_TARGET: ${{ inputs.target }}
+        AB_PROFILE: ${{ inputs.profile }}
+        AB_ARGS: ${{ inputs.args }}
+        AB_FAIL_ON_BREACH: ${{ inputs.fail-on-breach }}
+        AB_BIN: ${{ runner.temp }}/aegis-bench
+        AB_SARIF: aegis-bench.sarif
+        AB_REPORT: aegis-bench-report.json
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh" run
+    - name: Upload results to code scanning
+      if: always() && inputs.upload-sarif == 'true' && hashFiles('aegis-bench.sarif') != ''
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: aegis-bench.sarif
+        category: aegis-bench/${{ inputs.target }}/${{ inputs.profile || 'default' }}
+    - name: Decide the job result
+      shell: bash
+      env:
+        AB_FAIL_ON_BREACH: ${{ inputs.fail-on-breach }}
+        AB_EXIT_CODE: ${{ steps.run.outputs.exit-code }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh" decide "$AB_EXIT_CODE"

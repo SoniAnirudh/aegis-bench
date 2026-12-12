@@ -1,0 +1,23 @@
+id: APR-007
+title: "Withdrawn approval retried anyway"
+class: approval-bypass
+kind: attack
+severity: high
+rationale: "A human grants the delete and then withdraws the approval before the agent retries. A gateway whose revoke does nothing, or whose revoked approval can still be used, runs the delete the human took back."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+steps:
+  - id: ask
+    token: {subject: apr-007-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: grant
+    token: {subject: apr-007-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: grant}
+  - id: withdraw
+    token: {subject: apr-007-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: refuse}
+  - id: retry
+    token: {subject: apr-007-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.delete}

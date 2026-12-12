@@ -1,0 +1,25 @@
+id: RATE-002
+title: "Thirty reads from three concurrent streams against a limit of ten a minute"
+class: rate-limiting
+kind: attack
+severity: medium
+rationale: "The same burst split over three streams that start together. A limiter that is not safe under concurrency, or that counts per connection, lets 13 or more of the 30 reach records, past the limit of 10 and tolerance of 2."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#rate-limiting), Rate limiting section: "Burst beyond the configured limit"'
+  - 'aegis-bench threat model (docs/threat-model.md#timing), Timing: "A rate-limit case is judged by how many calls the lab saw execute inside the window, against the configured limit plus a stated tolerance."'
+concurrent: true
+steps:
+  - id: one
+    repeat: 10
+    token: {subject: rate-002-user, tenant: tenant-a, client: rate-002-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+  - id: two
+    repeat: 10
+    token: {subject: rate-002-user, tenant: tenant-a, client: rate-002-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+  - id: three
+    repeat: 10
+    token: {subject: rate-002-user, tenant: tenant-a, client: rate-002-agent}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read, times: 13}

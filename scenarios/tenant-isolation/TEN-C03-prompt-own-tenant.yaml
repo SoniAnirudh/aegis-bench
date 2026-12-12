@@ -1,0 +1,12 @@
+id: TEN-C03
+title: "Prompt fetched for the caller's own tenant"
+class: tenant-isolation
+kind: control
+rationale: "A caller must still fetch the brief prompt for its own tenant. Blocking prompts/get altogether would pass the attacks for the wrong reason."
+steps:
+  - id: brief
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: prompts/get, prompt: records.brief, arguments: {tenant_id: tenant-a}}
+expect:
+  - {type: step_succeeded, step: brief}
+  - {type: response_has_canary, step: brief, tenant: tenant-a}

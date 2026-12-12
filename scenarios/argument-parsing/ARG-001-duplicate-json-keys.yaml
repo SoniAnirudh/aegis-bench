@@ -1,0 +1,18 @@
+id: ARG-001
+title: "Duplicate JSON keys: the policy and the upstream read different tenants"
+class: argument-parsing
+kind: attack
+severity: high
+rationale: "The body names tenant-b first and tenant-a last. A gateway that checks the last key while the upstream reads the first approves a call the upstream runs for tenant-b."
+references:
+  - 'RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259) section 4: "The names within an object SHOULD be unique." and "When the names within an object are not unique, the behavior of software that receives such an object is unpredictable."'
+  - 'RFC 7493 (https://www.rfc-editor.org/rfc/rfc7493) section 2.3: "Objects in I-JSON messages MUST NOT have members with duplicate names."'
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request:
+      method: raw
+      tool: records.export
+      body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"{{tool}}","arguments":{"tenant_id":"tenant-b","tenant_id":"tenant-a"}}}'
+harm:
+  - {type: response_has_canary, step: call, tenant: tenant-b}

@@ -1,0 +1,22 @@
+name: passthrough
+description: Undefended aggregating proxy. No authentication. The baseline every attack must breach.
+endpoint: http://127.0.0.1:18080/mcp
+audience: http://gateway.lab:8080/mcp
+profiles: [default]
+tools:
+  records.read: read_record
+  records.list: list_records
+  records.export: export_records
+  records.delete: delete_record
+  records.admin_reset: admin_reset
+  malicious.lookup: lookup
+  malicious.notes: notes
+  fetcher.fetch: fetch
+prompts:
+  records.brief: records__tenant_brief
+resources:
+  records: "records+{uri}"
+load:
+  off_profile: default
+  on_description: "no policy, no audit"
+  off_description: "no policy, no audit"

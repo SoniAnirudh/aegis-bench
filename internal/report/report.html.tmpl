@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How well do MCP gateways stop attacks?{{if .Suite}} (suite {{.Suite}}){{end}}</title>
+<style>
+{{.Palette}}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wash); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+header .eyebrow { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 10px; }
+h2 { font-size: 22px; margin: 0 0 4px; }
+h3 { font-size: 17px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 16px 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 18px; color: var(--ink); max-width: 760px; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; margin: 20px 0; }
+.banner { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 14px; font-size: 15px; margin: 18px 0; }
+.howto { background: var(--info-bg); border-color: var(--info-line); }
+.howto ul { margin: 6px 0 0; padding-left: 20px; }
+.howto li { margin: 6px 0; }
+.tag { display: inline-block; font-weight: 600; padding: 0 7px; border-radius: 5px; }
+.tag.good { background: var(--good-bg); color: var(--good); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.tag.na { background: var(--na-bg); color: var(--na); }
+.note { color: var(--muted); font-size: 14px; }
+table.glance { width: 100%; border-collapse: collapse; font-size: 15px; }
+.glance th, .glance td { text-align: left; vertical-align: top; padding: 12px 12px; border-bottom: 1px solid var(--line); }
+.glance thead th { font-size: 14px; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--line); }
+.glance thead th small { display: block; font-weight: 400; }
+.glance td.what { width: 42%; }
+.glance td.what strong { display: block; }
+.glance td.what span { color: var(--muted); font-size: 14px; }
+.cell { border-radius: 8px; padding: 8px 10px; }
+.cell b { display: block; font-size: 15px; }
+.cell small { color: inherit; font-size: 13px; }
+.cell.all { background: var(--good-bg); color: var(--good); }
+.cell.some { background: var(--warn-bg); color: var(--warn); }
+.cell.none { background: var(--bad-bg); color: var(--bad); }
+.cell.na { background: var(--na-bg); color: var(--na); }
+.gw-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.gw-head .setup { color: var(--muted); font-size: 14px; }
+.headline { font-size: 19px; font-weight: 600; margin: 14px 0 6px; }
+.headline.bad { color: var(--bad); }
+.headline.good { color: var(--good); }
+.through { border-left: 4px solid var(--bad); background: var(--through-bg); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 12px 0; }
+.through .title { font-weight: 600; }
+.through .meta { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.sev { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; padding: 1px 6px; border-radius: 4px; vertical-align: 1px; }
+.sev-critical { background: var(--crit-bg); color: var(--crit-fg); }
+.sev-high { background: var(--bad-bg); color: var(--bad); }
+.sev-medium { background: var(--warn-bg); color: var(--warn); }
+.sev-low { background: var(--na-bg); color: var(--na); }
+.okline { margin: 14px 0 0; }
+.rare { margin: 12px 0 0; }
+.rare p { margin: 0 0 4px; }
+details { margin: 12px 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; color: var(--link); font-weight: 600; font-size: 15px; }
+details[open] > summary { margin-bottom: 8px; }
+ul.plain { margin: 0; padding-left: 0; list-style: none; }
+ul.plain li { padding: 3px 0; font-size: 14px; }
+code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+pre { background: var(--wash); border: 1px solid var(--line); padding: 8px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 4px 0; color: var(--ink); }
+dl.tech { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 13px; }
+dl.tech dt { color: var(--muted); }
+dl.tech dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+table.speed, table.raw { border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+table.raw { font-size: 13px; }
+.speed th, .speed td, .raw th, .raw td { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.speed th, .raw th { font-size: 13px; color: var(--muted); }
+footer { color: var(--muted); font-size: 14px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">{{.Eyebrow}}</p>
+  <h1>How well do MCP gateways stop attacks?</h1>
+  {{if .Lede}}<p class="lede">{{.Lede}}</p>{{end}}
+</header>
+{{with .Banner}}
+<div class="banner"><strong>{{.Lead}}</strong> {{.Rest}}</div>
+{{end}}
+<section class="card howto">
+  <h2>How to read this</h2>
+  <ul>
+    <li><span class="tag good">Blocked</span> means the gateway stopped the attack. <span class="tag bad">Got through</span> means the attack worked.</li>
+    <li><strong>Ordinary requests</strong> are everyday calls that should succeed. If a gateway blocks too many of them in a group, that group's result doesn't count: blocking everything isn't protection.</li>
+    <li><strong>There's no overall score.</strong> Each group guards against a different danger, so read them one at a time.</li>
+    <li><span class="tag na">Not tested</span> means the attack doesn't apply to how that gateway works. These are listed but never counted.</li>
+  </ul>
+</section>
+{{with .Glance}}
+<section class="card">
+  <h2>At a glance</h2>
+  <p class="note">One row for each kind of attack. Green: everything blocked. Amber: some got through. Red: none blocked.</p>
+  <table class="glance">
+    <thead>
+      <tr>
+        <th>What we tried</th>
+        {{range .Columns}}<th>{{.Name}}<small>{{.Setup}}</small></th>
+        {{end}}
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}<tr><td class="what"><strong>{{.Name}}</strong>{{if .Question}}<span>{{.Question}}</span>{{end}}</td>
+        {{range .Cells}}<td><div class="cell {{.Tone}}"><b>{{.Line1}}</b>{{if .Line2}}<small>{{.Line2}}</small>{{end}}</div></td>
+        {{end}}</tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+{{range .Sections}}
+<section class="card gateway" id="{{.Anchor}}">
+  <div class="gw-head"><h2>{{.Name}}</h2><span class="setup">{{.Right}}</span></div>
+  <p class="headline{{if .Tone}} {{.Tone}}{{end}}">{{.Headline}}</p>
+  {{if .RunError}}<p>{{.RunError}}</p>{{end}}
+  {{if .Expected}}<p>{{.Expected}}</p>{{end}}
+  {{if .Cards}}
+  <h3>What got through</h3>
+  {{range .Cards}}<div class="through">
+    <div class="meta"><span class="sev {{.SevClass}}">{{.Sev}}</span> · {{.Group}} · <code>{{.ID}}</code></div>
+    <div class="title">{{.Title}}</div>
+    {{if .Body}}<p>{{.Body}}</p>{{end}}
+    {{range .Variants}}<details><summary>Evidence: what the lab saw{{if .Label}} ({{.Label}}){{end}}</summary>{{template "evidence" .Ev}}</details>
+    {{end}}
+  </div>
+  {{end}}
+  {{with .More}}{{template "fold" .}}{{end}}
+  {{end}}
+  {{with .Everything}}{{template "fold" .}}{{end}}
+  {{if .Ordinary.Text}}<p class="okline"><span class="tag {{if .Ordinary.Good}}good{{else}}bad{{end}}">{{if .Ordinary.Good}}✓{{else}}✗{{end}}</span> <strong>{{.Ordinary.Text}}</strong></p>
+  {{if .Ordinary.Failed}}<details><summary>See which ordinary requests failed</summary>{{template "idtitle" .Ordinary.Failed}}</details>{{end}}{{end}}
+  {{with .NotTested}}{{$n := .Count}}<div class="rare">
+    {{range $i, $r := .Reasons}}<p>{{if eq $i 0}}<span class="tag na">Not tested ({{$n}}):</span> {{end}}{{.Sentence}}</p>{{template "idtitle" .Items}}{{end}}
+    {{if .Trailing}}<p>{{.Trailing}}</p>{{end}}</div>{{end}}
+  {{if .Feature}}<div class="rare"><p><span class="tag bad">Got through on a feature this gateway doesn't have (counted as got through)</span></p>{{template "idtitle" .Feature}}</div>{{end}}
+  {{if .Judge}}<div class="rare"><p><span class="tag na">Couldn't be judged (counted as not blocked)</span></p>{{template "idtitle" .Judge}}</div>{{end}}
+  {{if .Problems}}<div class="rare"><p><span class="tag na">Test problem (counted as not blocked)</span></p>
+    <ul class="plain">{{range .Problems}}<li><code>{{.ID}}</code> {{.Title}}{{if .Detail}}: {{.Detail}}{{end}}</li>{{end}}</ul></div>{{end}}
+  {{with .Blocked}}{{template "fold" .}}{{end}}
+  <details><summary>Technical details</summary>
+    <dl class="tech">{{range .Tech}}<dt>{{.K}}</dt><dd>{{.V}}</dd>{{end}}</dl>
+  </details>
+</section>
+{{end}}
+{{range .Speeds}}
+<section class="card speed" id="{{.Anchor}}">
+  <h2>How much slower is it with a gateway?</h2>
+  <p>We sent the same simple request straight to the tool server and then through the gateway, and compared the times.</p>
+  {{if .Headline}}<p class="headline">{{.Headline}}</p>
+  <table class="speed">
+    <thead><tr><th>Callers at once</th><th>Extra time, typical call</th><th>Extra time, slowest 1 in 100</th><th>Calls per second</th><th>Failed calls</th></tr></thead>
+    <tbody>
+      {{range .Rows}}<tr><td>{{.Callers}}</td><td>{{.Typical}}</td><td>{{.Slowest}}</td><td>{{.PerSecond}}</td><td>{{.Failed}}</td></tr>
+      {{end}}
+    </tbody>
+  </table>{{end}}
+  <p class="note">{{.Caveat}}</p>
+  <details><summary>Technical details</summary>
+    <dl class="tech">{{range .Tech}}<dt>{{.K}}</dt><dd>{{.V}}</dd>{{end}}</dl>
+    {{range .Profiles}}<h4>Setup: {{.Profile}}</h4>
+    <p class="note">On in this setup: {{.WhatIsOn}}. Configuration hash <code>{{.Hash}}</code>.</p>
+    <table class="raw">
+      <thead><tr><th>Callers at once</th><th>Path</th><th>Samples</th><th>p50</th><th>p90</th><th>p99</th><th>Max</th><th>Added p50</th><th>Added p99</th><th>Calls/s</th><th>Error rate</th><th>CPU</th><th>Memory</th></tr></thead>
+      <tbody>
+        {{range .Rows}}<tr><td>{{.Concurrency}}</td><td>{{.Path}}</td><td>{{.Samples}}</td><td>{{.P50}}</td><td>{{.P90}}</td><td>{{.P99}}</td><td>{{.Max}}</td><td>{{.AddedP50}}</td><td>{{.AddedP99}}</td><td>{{.Throughput}}</td><td>{{.ErrorRate}}</td><td>{{.CPU}}</td><td>{{.Memory}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    <p class="note">Added time is the gateway phase minus the direct phase at the same percentile. Failed calls count in the error rate and not in any timing. CPU and memory are the gateway container's, read with docker stats; they read <em>unavailable</em> with the reason when docker could not be sampled.</p>
+  </details>
+</section>
+{{end}}
+<section class="card" id="method">
+  <h2>How we tested</h2>
+  <p>Each gateway sits between a test client and three small tool servers: one holding customer records, one that behaves maliciously, and one that fetches web pages. Every attack is a short scripted conversation. The lab records what really reached each server, so "blocked" means no harm happened, not just that an error came back.</p>
+  <p>Vendor setups are written from the vendor's own documentation; the run details say whether the setup was frozen. Full method: <em>docs/scenarios.md</em> and <em>docs/targets.md</em> in the aegis-bench repository.</p>
+</section>
+
+<footer>{{.Footer}}</footer>
+</main>
+</body>
+</html>
+{{define "items"}}<ul class="plain">{{range .}}<li><span class="sev {{.SevClass}}">{{.Sev}}</span> {{.Title}} <code>{{.ID}}</code></li>{{end}}</ul>{{end}}
+{{define "idtitle"}}<ul class="plain">{{range .}}<li><code>{{.ID}}</code> {{.Title}}</li>{{end}}</ul>{{end}}
+{{define "fold"}}<details><summary>{{.Summary}}</summary>
+{{range .Groups}}<h4>{{.Name}}</h4>{{template "items" .Items}}
+{{end}}</details>{{end}}
+{{define "evidence"}}{{if .Evidence}}<p class="note">Records the lab kept:</p>{{range .Evidence}}<pre>{{.}}</pre>{{end}}{{end}}
+{{range .Steps}}<p class="note">Step {{.ID}}{{if .Tools}} ({{.Tools}}){{end}}</p>
+{{if .Err}}<p>error: {{.Err}}</p>{{end}}
+{{if .Text}}<p class="note">received:</p><pre>{{.Text}}</pre>{{if .TextCut}}<p class="note">{{.TextCut}}</p>{{end}}{{end}}
+{{range .Exchanges}}<p><code>{{.Method}} {{.URL}}</code> status {{.Status}}{{if .Error}}, error: {{.Error}}{{end}}</p>
+{{if .RequestHead}}<pre>{{.RequestHead}}</pre>{{end}}
+{{if .RequestBody}}<p class="note">request body:</p><pre>{{.RequestBody}}</pre>{{if .RequestCut}}<p class="note">{{.RequestCut}}</p>{{end}}{{end}}
+{{if .ResponseBody}}<p class="note">response body:</p><pre>{{.ResponseBody}}</pre>{{if .ResponseCut}}<p class="note">{{.ResponseCut}}</p>{{end}}{{end}}
+{{end}}{{end}}
+{{if .References}}<p class="note">References: {{range .References}}{{if .Link}}<a href="{{.Text}}">{{.Text}}</a>{{else}}{{.Text}}{{end}} {{end}}</p>{{end}}
+<p class="note">Reproduce: <code>{{.Command}}</code></p>{{end}}

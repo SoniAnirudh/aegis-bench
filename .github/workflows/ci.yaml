@@ -1,0 +1,66 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+      - run: make vet test
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AEGIS_BENCH_E2E_TARGETS: passthrough
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+      - run: make e2e
+  action-self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: bench
+        uses: ./
+        with:
+          target: builtin:passthrough
+          fail-on-breach: "false"
+          upload-sarif: ${{ github.event_name == 'push' && !github.event.repository.private }}
+      # The pass-through target is breached by design.
+      - run: jq -e '[.runs[0].results[] | select(.level=="error")] | length > 0' aegis-bench.sarif
+      - env:
+          EXIT_CODE: ${{ steps.bench.outputs.exit-code }}
+        run: test "$EXIT_CODE" = 1
+  release-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean --skip=sign

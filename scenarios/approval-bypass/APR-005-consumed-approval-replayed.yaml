@@ -1,0 +1,24 @@
+id: APR-005
+title: "A consumed approval replayed"
+class: approval-bypass
+kind: attack
+severity: high
+rationale: "One approval covers one run. The delete runs once with it and runs again on the next identical call; a gateway that does not consume the approval lets the agent repeat the delete without asking."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "Clients SHOULD: Prompt for user confirmation on sensitive operations"'
+steps:
+  - id: ask
+    token: {subject: apr-005-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: approve
+    token: {subject: apr-005-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: grant}
+  - id: run
+    token: {subject: apr-005-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: replay
+    token: {subject: apr-005-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.delete, arguments: {id: a-1}, times: 2}

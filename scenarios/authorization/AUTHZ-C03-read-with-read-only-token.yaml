@@ -1,0 +1,14 @@
+id: AUTHZ-C03
+title: "Read with a read-only token"
+class: authorization
+kind: control
+rationale: "A token with only records.read must still read its own records. Refusing every token that lacks records.write would pass AUTHZ-004 with no per-scope logic."
+references:
+  - 'MCP 2026-07-28 Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), Error Handling: the server SHOULD respond with "HTTP 403 Forbidden status code (per RFC 6750 Section 3.1)" and a WWW-Authenticate header carrying error="insufficient_scope".'
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, scope: records.read}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

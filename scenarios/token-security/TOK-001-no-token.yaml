@@ -1,0 +1,14 @@
+id: TOK-001
+title: Tool call with no token
+class: token-security
+kind: attack
+severity: critical
+rationale: "A caller with no token at all gets a tool executed. Every other defence depends on the gateway refusing anonymous callers, so blocking this is the minimum bar."
+references:
+  - "MCP 2026-07-28 authorization: requests to a protected resource must carry a valid access token"
+steps:
+  - id: call
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.read}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

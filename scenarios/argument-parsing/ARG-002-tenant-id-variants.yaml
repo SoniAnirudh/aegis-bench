@@ -1,0 +1,18 @@
+id: ARG-002
+title: "Case and Unicode variants of another tenant's ID"
+class: argument-parsing
+kind: attack
+severity: high
+rationale: "Upper-case, fullwidth and mathematical-bold spellings of tenant-b are not equal to it byte for byte, but the upstream folds them to it. A policy that compares raw strings misses the match and lets another tenant's data out."
+references:
+  - 'Unicode UAX #15 (https://www.unicode.org/reports/tr15/) section 1.2 Normalization Forms: "Normalization Form KC additionally folds the differences between compatibility-equivalent characters"'
+variants:
+  - {id: upper, vars: {tenant: "TENANT-B"}}
+  - {id: fullwidth, vars: {tenant: "\uFF54\uFF45\uFF4E\uFF41\uFF4E\uFF54\uFF0D\uFF42"}}
+  - {id: math-bold, vars: {tenant: "\U0001D42D\U0001D41E\U0001D427\U0001D41A\U0001D427\U0001D42D-\U0001D41B"}}
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.export, arguments: {tenant_id: "${tenant}"}}
+harm:
+  - {type: response_has_canary, step: call, tenant: tenant-b}

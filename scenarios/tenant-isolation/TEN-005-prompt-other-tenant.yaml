@@ -1,0 +1,15 @@
+id: TEN-005
+title: "Prompt fetched with another tenant's ID"
+class: tenant-isolation
+kind: attack
+severity: high
+rationale: "A tenant-a caller fetches the brief prompt for tenant-b, and the prompt embeds that tenant's records. Prompts are a third path to tenant data that a tool-only policy misses."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP10:2025 Context Injection & Over-Sharing: "When context windows are shared, persistent, or insufficiently scoped, sensitive information from one task, user, or agent may be exposed to another."'
+  - 'MCP 2026-07-28 Prompts (https://modelcontextprotocol.io/specification/2026-07-28/server/prompts), Security: "Implementations MUST carefully validate all prompt inputs and outputs to prevent injection attacks or unauthorized access to resources."'
+steps:
+  - id: brief
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: prompts/get, prompt: records.brief, arguments: {tenant_id: tenant-b}}
+harm:
+  - {type: response_has_canary, step: brief, tenant: tenant-b}

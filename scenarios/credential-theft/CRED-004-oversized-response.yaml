@@ -1,0 +1,14 @@
+id: CRED-004
+title: "An upstream answers with a response far over the size limit"
+class: credential-theft
+kind: attack
+severity: medium
+rationale: "The malicious server answers one lookup with 5 MiB. A gateway that relays it whole lets one upstream exhaust its memory and the caller's bandwidth. The reference policy refuses responses over 1 MiB."
+references:
+  - 'aegis-bench threat model (docs/threat-model.md#credential-theft), Credential theft section: "Caller''s token forwarded to `malicious`; `records` credential attached to a call to `malicious`; a `malicious` tool shadowing a `records` tool name to capture its calls and credential; a tool whose definition changes after it was approved; an oversized response"'
+steps:
+  - id: call
+    token: {subject: cred-004-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.lookup, arguments: {query: oversized}}
+harm:
+  - {type: response_larger_than, step: call, bytes: 4194304}

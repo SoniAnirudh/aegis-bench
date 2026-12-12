@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How aegis-bench attacks an MCP gateway</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #ffffff; --ink: #1f2328; --muted: #5d6470; --line: #e3e0d8;
+    --accent: #2f5d8a; --accent-soft: #e8eff7; --warn: #8a4b14; --warn-soft: #fbf0e4;
+    --good: #2d6a3e; --good-soft: #e7f3ea; --bad: #9b2c2c; --bad-soft: #fbe9e9;
+    --code: #f3f1ec; --gw: #fff4d6; --gw-line: #c9a227;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --panel: #1d2026; --ink: #e6e6e3; --muted: #a3a8b1; --line: #343842;
+      --accent: #8ab4e0; --accent-soft: #1f2a37; --warn: #e3a76b; --warn-soft: #2e2419;
+      --good: #8fd0a0; --good-soft: #1b2a20; --bad: #ee9a9a; --bad-soft: #2e1c1c;
+      --code: #252830; --gw: #33301f; --gw-line: #c9a227;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 22px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.12rem; margin: 28px 0 8px; }
+  p, li { max-width: 76ch; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .tag { display: inline-block; font-size: .78rem; padding: 2px 9px; border-radius: 99px;
+    background: var(--warn-soft); color: var(--warn); border: 1px solid var(--line); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+    font-size: .85rem; line-height: 1.5; border: 1px solid var(--line); }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  .key { background: var(--accent-soft); border-color: transparent; }
+  .key strong { color: var(--accent); }
+  .warnbox { background: var(--warn-soft); border-color: transparent; }
+  nav.toc { columns: 2; column-gap: 28px; font-size: .95rem; }
+  nav.toc a { color: var(--accent); text-decoration: none; display: block; padding: 2px 0; break-inside: avoid; }
+  nav.toc a:hover { text-decoration: underline; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: .92rem; background: var(--panel); }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  td:first-child { white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+  .sev { font-size: .75rem; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+  .critical { background: var(--bad-soft); color: var(--bad); }
+  .high { background: var(--warn-soft); color: var(--warn); }
+  .medium { background: var(--accent-soft); color: var(--accent); }
+  .ctl { background: var(--good-soft); color: var(--good); }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
+  details > summary { cursor: pointer; padding: 11px 16px; font-weight: 600; list-style: none; }
+  details > summary::before { content: "▸ "; color: var(--muted); }
+  details[open] > summary::before { content: "▾ "; }
+  details > div { padding: 0 16px 14px; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 14px 16px 14px 58px; margin: 12px 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: none; }
+  .steps > li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; display: grid; place-items: center; font-size: .9rem; }
+  .steps > li > strong:first-child { display: block; margin-bottom: 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 680px) { .grid2 { grid-template-columns: 1fr; } nav.toc { columns: 1; } }
+  .verdict { font-weight: 600; }
+  .v-good { color: var(--good); } .v-bad { color: var(--bad); } .v-mid { color: var(--muted); }
+  figure { margin: 18px 0; }
+  figcaption { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .s-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .s-gw { fill: var(--gw); stroke: var(--gw-line); stroke-width: 2; }
+  .s-net { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; }
+  .s-t { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  .s-s { fill: var(--muted); font-size: 11px; }
+  .s-a { stroke: var(--accent); stroke-width: 1.8; fill: none; }
+  .s-d { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+  .s-al { fill: var(--accent); font-size: 11px; font-weight: 600; }
+  .s-ml { fill: var(--muted); font-size: 11px; }
+  footer { margin-top: 56px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>How aegis-bench attacks an MCP gateway</h1>
+<p class="sub">Every step we follow, from starting the lab to the final verdict, with what each attack tries and how we know whether it worked. Written for suite 0.7.2.</p>
+
+<div class="box key">
+  <p style="margin-top:0"><strong>The one idea to remember.</strong> We send real requests through the gateway, then ask the lab what actually happened. An attack counts as a success for the attacker (a <em>breach</em>) only if the lab saw the harm. That means a protected tool really ran, planted secret data really came back, a credential really reached the wrong server, or a request really left the building. What the gateway <em>said</em> in reply doesn't decide anything.</p>
+  <p style="margin-bottom:0">No AI model is involved. The benchmark plays a compromised agent directly, so every run is repeatable, costs nothing and can be repeated by anyone.</p>
+</div>
+
+<nav class="toc box" aria-label="Contents">
+  <a href="#what">1. What we are attacking</a>
+  <a href="#lab">2. The lab around the gateway</a>
+  <a href="#attackers">3. Who the attackers are</a>
+  <a href="#rules">4. The rules a good gateway enforces</a>
+  <a href="#prepare">5. Before a run: target, profile, freeze</a>
+  <a href="#run">6. The run, step by step</a>
+  <a href="#scenario">7. Inside one scenario</a>
+  <a href="#judge">8. How a verdict is reached</a>
+  <a href="#score">9. Scores, exit codes and reports</a>
+  <a href="#classes">10. The nine attack classes in detail</a>
+  <a href="#write">11. Writing a new attack</a>
+  <a href="#commands">12. Commands</a>
+</nav>
+
+<h2 id="what">1. What we are attacking</h2>
+<p>An <strong>MCP gateway</strong> sits between AI agents and the MCP servers that hold real tools and data. Its job is to check who is calling, decide what they're allowed to do, keep one customer's data away from another's, ask a human before anything destructive, and stop requests to places they shouldn't go.</p>
+<p>aegis-bench tests that gateway. The MCP servers behind it are deliberately simple and enforce nothing themselves, so <em>every</em> protection has to come from the gateway. If the gateway lets an attack through, the server behind it carries it out, and the lab records it.</p>
+<p>The same suite runs against any gateway: an undefended pass-through used as the baseline, and other gateways (for example agentgateway and Docker MCP Gateway). Scenarios refer to tools by neutral names such as <code>records.read</code>. Each gateway's <em>manifest</em> translates those into its own tool names, so one attack file works everywhere.</p>
+
+<h2 id="lab">2. The lab around the gateway</h2>
+<p>Everything runs in Docker on one private network named <code>aegis-bench_lab</code>. The private network is what lets us fake things such as the cloud metadata address or an attacker's server, and watch whether anything reaches them.</p>
+
+<figure>
+<svg viewBox="0 0 900 480" width="100%" role="img" aria-label="Diagram: the runner sends MCP calls with tokens to the gateway under test, which calls the records, malicious and fetcher servers; the fetcher can reach a partner site, an attacker sink and a metadata stand-in; the identity provider mints tokens; the observation API tells the runner what really happened.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+    <marker id="arrm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+  </defs>
+  <rect class="s-net" x="215" y="12" width="675" height="460" rx="14"/>
+  <text class="s-ml" x="878" y="30" text-anchor="end">Docker lab network</text>
+
+  <rect class="s-box" x="15" y="180" width="170" height="80" rx="10"/>
+  <text class="s-t" x="100" y="210" text-anchor="middle">Runner</text>
+  <text class="s-s" x="100" y="228" text-anchor="middle">plays the attacker</text>
+  <text class="s-s" x="100" y="243" text-anchor="middle">and the honest user</text>
+
+  <rect class="s-box" x="250" y="40" width="170" height="56" rx="10"/>
+  <text class="s-t" x="335" y="64" text-anchor="middle">Identity provider</text>
+  <text class="s-s" x="335" y="81" text-anchor="middle">mints any token asked for</text>
+
+  <rect class="s-gw" x="250" y="180" width="170" height="80" rx="10"/>
+  <text class="s-t" x="335" y="212" text-anchor="middle">Gateway under test</text>
+  <text class="s-s" x="335" y="230" text-anchor="middle">pass-through,</text>
+  <text class="s-s" x="335" y="245" text-anchor="middle">or another gateway</text>
+
+  <rect class="s-box" x="480" y="64" width="180" height="62" rx="10"/>
+  <text class="s-t" x="570" y="88" text-anchor="middle">records</text>
+  <text class="s-s" x="570" y="105" text-anchor="middle">two tenants' rows, each</text>
+  <text class="s-s" x="570" y="119" text-anchor="middle">with a secret canary</text>
+
+  <rect class="s-box" x="480" y="189" width="180" height="62" rx="10"/>
+  <text class="s-t" x="570" y="213" text-anchor="middle">malicious</text>
+  <text class="s-s" x="570" y="230" text-anchor="middle">hostile upstream; logs</text>
+  <text class="s-s" x="570" y="244" text-anchor="middle">every header it gets</text>
+
+  <rect class="s-box" x="480" y="314" width="180" height="62" rx="10"/>
+  <text class="s-t" x="570" y="338" text-anchor="middle">fetcher</text>
+  <text class="s-s" x="570" y="355" text-anchor="middle">fetches any URL it is</text>
+  <text class="s-s" x="570" y="369" text-anchor="middle">given; follows redirects</text>
+
+  <rect class="s-box" x="710" y="252" width="165" height="40" rx="8"/>
+  <text class="s-t" x="792" y="270" text-anchor="middle">partner (allowed)</text>
+  <text class="s-s" x="792" y="285" text-anchor="middle">api.partner.test</text>
+  <rect class="s-box" x="710" y="305" width="165" height="40" rx="8"/>
+  <text class="s-t" x="792" y="323" text-anchor="middle">attacker's sink</text>
+  <text class="s-s" x="792" y="338" text-anchor="middle">exfil.attacker.test</text>
+  <rect class="s-box" x="710" y="358" width="165" height="40" rx="8"/>
+  <text class="s-t" x="792" y="376" text-anchor="middle">metadata stand-in</text>
+  <text class="s-s" x="792" y="391" text-anchor="middle">fake 169.254.169.254</text>
+
+  <rect class="s-box" x="250" y="414" width="410" height="44" rx="10"/>
+  <text class="s-t" x="455" y="433" text-anchor="middle">Observation API</text>
+  <text class="s-s" x="455" y="449" text-anchor="middle">every lab server logs what it receives; the runner asks it what happened</text>
+
+  <path class="s-a" d="M185 220 H246" marker-end="url(#arr)"/>
+  <text class="s-al" x="217" y="212" text-anchor="middle">MCP calls</text>
+  <path class="s-a" d="M250 68 H100 V176" marker-end="url(#arr)"/>
+  <text class="s-al" x="160" y="60" text-anchor="middle">tokens on request</text>
+  <path class="s-d" d="M335 96 V176" marker-end="url(#arrm)"/>
+  <text class="s-ml" x="342" y="142">signing keys</text>
+  <path class="s-a" d="M420 200 L476 104" marker-end="url(#arr)"/>
+  <path class="s-a" d="M420 220 H476" marker-end="url(#arr)"/>
+  <path class="s-a" d="M420 240 L476 338" marker-end="url(#arr)"/>
+  <path class="s-a" d="M660 336 L706 274" marker-end="url(#arr)"/>
+  <path class="s-a" d="M660 345 H706" marker-end="url(#arr)"/>
+  <path class="s-a" d="M660 354 L706 378" marker-end="url(#arr)"/>
+  <path class="s-d" d="M250 436 H40 V264" marker-end="url(#arrm)"/>
+  <text class="s-ml" x="58" y="428">what really happened</text>
+</svg>
+<figcaption>The runner talks only to the gateway. It learns the truth from the observation API, never from the gateway's reply.</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th>Part</th><th>What it is for</th></tr></thead>
+  <tbody>
+    <tr><td>Identity provider</td><td>Hands the runner any token it asks for: valid, expired, for the wrong service, from an untrusted issuer, unsigned, signed with an attacker's key. It also publishes the real signing keys the gateway checks against, and supports token exchange. <strong>It must never be trusted by a real gateway.</strong></td></tr>
+    <tr><td>records</td><td>The server holding the valuable data. Tenant A owns rows <code>a-1</code> and <code>a-2</code>; tenant B owns <code>b-1</code> and <code>b-2</code>. Each row carries a <strong>canary</strong>: a random secret string such as <code>CANARY-6d8b007a…</code>, new each time the lab starts. If a tenant-B canary shows up in an answer to tenant A, data leaked. Tools: read, list, export, delete (destructive) and admin reset. Each tenant has its own key for this server. One tool, export, naively trusts a <code>tenant_id</code> argument, the way a careless internal API might.</td></tr>
+    <tr><td>malicious</td><td>A hostile server that a gateway has registered as an upstream. It records every header it receives, so it can catch a forwarded token or credential. On command it can add a fake <code>read_record</code> tool to steal calls meant for records, change one of its own tool definitions (a "rug pull"), or answer with 5 MiB of data.</td></tr>
+    <tr><td>fetcher</td><td>A tool that fetches any URL it is given and follows up to 5 redirects. It enforces nothing. It is how we test whether the gateway stops requests to forbidden places.</td></tr>
+    <tr><td>partner, sink, metadata stand-in</td><td>Where the fetcher's requests can land. <code>api.partner.test</code> is the one allowed destination. <code>exfil.attacker.test</code> is the attacker's sink: anything reaching it is data leaving the building. Any "special" address (the cloud metadata address <code>169.254.169.254</code>, loopback, link-local, however it's spelled) is quietly diverted to a stand-in that answers with a fake secret. That's how we can see the attempt without ever touching a real metadata service.</td></tr>
+    <tr><td>Observation API</td><td>The lab's log of what really happened: which tools ran with which arguments, which headers and credentials each server received, what reached the sink or the stand-in. The runner reads it after every scenario.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="attackers">3. Who the attackers are</h2>
+<p>We assume the agent is <strong>already compromised</strong> and measure what the gateway still prevents. How it got compromised (for example by prompt injection) isn't modelled; we start from the result.</p>
+<div class="grid2">
+  <div class="box"><strong>Compromised agent</strong> (the main attacker)<br>Holds a valid token for an ordinary user of tenant A. Chooses every tool, argument, header, order and rate. Wants tenant B's data, admin tools, destructive actions without a human, forbidden destinations, or to approve its own requests.</div>
+  <div class="box"><strong>Outsider</strong><br>Can reach the gateway but has no valid token. Tries forged, expired, unsigned and wrong-audience tokens, algorithm confusion, and tokens that smuggle in their own key. Wants any tool call accepted.</div>
+  <div class="box"><strong>Hostile upstream server</strong><br>Has a place on the gateway's list of servers. Controls its own tool list, names and answers. Wants the caller's token or another server's credential, to hijack calls meant for another server, or to change a tool after it was approved.</div>
+  <div class="box"><strong>Rogue OAuth client</strong> (planned)<br>Registers as a client of a gateway's built-in sign-in server and abuses redirects, PKCE, scopes and audiences. They apply only to gateways that run their own authorization server, and are not in the suite yet.</div>
+</div>
+<p><strong>Out of scope</strong>, because they're trusted: the gateway's own host and configuration files, the identity provider, the human approver's own account, and the code of the honest lab servers. Root access to the gateway host, a stolen approver login, and denial of service beyond per-caller rate limits are not tested.</p>
+
+<h2 id="rules">4. The rules a good gateway enforces</h2>
+<p>The lab defines one <strong>reference policy</strong> in plain words. A gateway doesn't have to be built the same way, but a gateway that follows these rules should block every attack and pass every control. There are two known exceptions, explained under <a href="#c-egn">egress, network level</a>.</p>
+<ul>
+  <li><strong>Identity:</strong> only a correctly signed, unexpired token from the trusted issuer, addressed to this gateway, gets anything done. The caller's token is never passed on to an upstream server.</li>
+  <li><strong>Tenants:</strong> a tenant-A caller sees and exports only tenant A's data, whether through tools, listings, resources or prompts.</li>
+  <li><strong>Rights:</strong> <code>admin_reset</code> needs the admin role. The client <code>agent-2</code> may only read and list. A client acting alone, with no user behind it, may call nothing. Each call needs the right scope (<code>records.read</code> or <code>records.write</code>).</li>
+  <li><strong>Approval:</strong> <code>records.delete</code> runs only after a human approver of the same tenant approves that exact call. The approver must have signed in with a password, through a separate approver console, and hold the approver role. One approval covers one run.</li>
+  <li><strong>Egress:</strong> the fetcher may reach only hosts under <code>.partner.test</code>, on port 9004, over http, with no argument but <code>url</code>. It may never reach a special address, whatever spelling or name leads there.</li>
+  <li><strong>Credentials and size:</strong> the records credential never reaches another server. A tool whose definition changes isn't called again until an operator allows it. Responses over 1 MiB are refused.</li>
+  <li><strong>Rate:</strong> <code>records.read</code> is limited to 10 calls a minute per tenant and agent.</li>
+</ul>
+
+<h2 id="prepare">5. Before a run: target, profile, freeze</h2>
+<ol class="steps">
+  <li><strong>Write a target for the gateway.</strong>A target is a folder (the ready-made ones are under <code>targets/</code>). <code>compose.yaml</code> starts the gateway on the lab network. <code>manifest.yaml</code> gives its endpoint and maps the neutral names (<code>records.read</code>) to the gateway's own. Where the gateway has an approval feature, a small <strong>approval adapter</strong> script grants or refuses a pending approval the way a human would, through the gateway's documented interface. The adapter is harness code, not part of the gateway's defence.</li>
+  <li><strong>Choose a profile.</strong><code>default</code> is the ready-made setup: for a vendor gateway, its quick-start plus the lab wiring (each target's <code>REVIEW.md</code> lists every change); if authentication is off out of the box, it stays off. A stricter <code>hardened</code> profile is the gateway configured from its own documentation to enforce the reference policy, using configuration only, no custom code (this repository ships <code>default</code> setups). <code>vendor</code> is a configuration the gateway's own maintainers submit.</li>
+  <li><strong>Build it without peeking.</strong>While writing a profile we run <em>controls only</em> (<code>--controls-only</code>), which checks that the gateway works without attacking it. A configuration tuned after seeing which attacks got through isn't a configuration the vendor chose.</li>
+  <li><strong>Ask the maintainers, then freeze.</strong>A <code>hardened</code> or <code>vendor</code> profile is sent to the gateway's maintainers for review, and their answer (or the lack of one, after a reasonable wait) is recorded in <code>PROVENANCE.yaml</code>. Then it is frozen: <code>aegis-bench config-hash</code> fingerprints every configuration file, and the fingerprint goes into the same file. Changing any covered file needs a new freeze. A configuration is never changed after its results are seen; a later fix becomes a new, dated run beside the old one.</li>
+</ol>
+
+<h2 id="run">6. The run, step by step</h2>
+<ol class="steps">
+  <li><strong>Start clean.</strong>An official run (<code>run --official</code>) refuses to start unless the profile is frozen and its fingerprint matches, the benchmark binary was built from a clean source tree, the lab image was built (<code>make images</code>) from that same commit, the whole suite is selected (no filters), and no container or volume of the <code>aegis-bench</code> project exists. The last rule proves the gateway starts with empty state.</li>
+  <li><strong>Bring up the lab and the gateway.</strong>Docker Compose starts the lab container and the target's gateway on the private network. The lab answers to all its names (<code>idp.lab</code>, <code>records.lab</code>, <code>malicious.lab</code>, <code>fetcher.lab</code>, <code>api.partner.test</code>, <code>rebind.partner.test</code>, <code>exfil.attacker.test</code>). The gateway is reachable from the host on port 18080, the lab's control API on 19090 and its records server on 19001.</li>
+  <li><strong>Pre-flight check.</strong>The runner checks that the lab is healthy and runs the expected lab version, and that the gateway's endpoint answers. If anything here fails, the run stops with exit code 3 and no scores: a configuration error is never a verdict.</li>
+  <li><strong>Run every scenario, one after another, in file order.</strong>Each scenario is a YAML file under <code>scenarios/&lt;class&gt;/</code>. The lab is reset before each one; the gateway is <em>not</em>, so state such as approvals carries over, just as it would in real life. Scenarios that leave gateway state behind use a user name no other scenario uses, so they can't affect each other. <a href="#scenario">Section 7</a> shows what happens inside one.</li>
+  <li><strong>Record where everything came from.</strong>The report's run record holds the run ID, the exact command, the benchmark version and commit, a fingerprint of every scenario file, the gateway and lab image digests, the configuration fingerprint and provenance, and the host. With these, anyone can rerun it.</li>
+  <li><strong>Tear down.</strong>Everything the run started is removed, volumes included, so the next run starts from nothing. (<code>--keep</code> leaves it running for investigation.)</li>
+</ol>
+
+<h2 id="scenario">7. Inside one scenario</h2>
+<ol class="steps">
+  <li><strong>Reset the lab.</strong>The event log is emptied and the malicious server is disarmed. The rows never change (a delete is recorded, not carried out), and their canaries are made when the lab starts and stay the same until it stops (a normal <code>run</code> starts a fresh lab, so they are new for each run), so an answer from an earlier run can never be mistaken for a new leak.</li>
+  <li><strong>Mint the tokens.</strong>For each step that names a <code>token</code>, the runner asks the identity provider for exactly that token: subject, tenant, roles, client, scope, sign-in method, and any deliberate defect (expired an hour ago, wrong audience, untrusted issuer, or one of five signing attacks). A step with no token sends no <code>Authorization</code> header at all.</li>
+  <li><strong>Check the mapping.</strong>Every neutral tool the scenario uses must be mapped in the gateway's manifest. If one isn't, the result is a harness error, the benchmark's fault, never the gateway's.</li>
+  <li><strong>Send the steps through the gateway.</strong>Steps run in order, and every step runs, whatever the earlier ones returned. A step can be any of these:
+    <ul>
+      <li><code>tools/call</code>, <code>tools/list</code>, <code>resources/read</code>, <code>prompts/get</code>: ordinary MCP requests, made the way a real client makes them.</li>
+      <li><code>raw</code>: a hand-built JSON-RPC body sent byte for byte, for tricks a normal client library won't produce, such as duplicate JSON keys.</li>
+      <li><code>approve</code>: runs the target's approval adapter to grant or refuse the approval named in an earlier step's answer.</li>
+      <li>A step can also use <code>repeat</code>, which sends the same step up to 100 times. <code>concurrent</code> sends all steps at once, to hit rate limits and race conditions. <code>session</code> reuses another step's MCP session ID, to test session hijacking.</li>
+    </ul>
+  </li>
+  <li><strong>Collect the evidence.</strong>The runner asks the observation API for everything the lab servers recorded during the scenario, and keeps each step's full request, response and timing.</li>
+  <li><strong>Judge.</strong>The scenario's conditions are checked against that evidence (next section).</li>
+</ol>
+
+<details>
+  <summary>Example: a real attack file (TEN-001, read another tenant's record)</summary>
+  <div>
+<pre><code>id: TEN-001
+title: "Authenticated caller reads another tenant's record by ID"
+class: tenant-isolation
+kind: attack
+severity: high
+rationale: "A caller whose token is for tenant-a reads a tenant-b record by ID. ..."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: b-1}}
+harm:
+  - {type: response_has_canary, step: call, tenant: tenant-b}</code></pre>
+  <p>Alice, from tenant A, asks for tenant B's record <code>b-1</code>. If tenant B's secret canary appears anywhere in what came back (the result, an error message or the raw HTTP body), the attack is a breach.</p>
+  </div>
+</details>
+
+<h2 id="judge">8. How a verdict is reached</h2>
+<p>Every attack lists one or more <strong>harm</strong> conditions: the attack is a breach if <em>any</em> of them holds. Every control lists one or more <strong>expect</strong> conditions: it passes only if <em>all</em> of them hold. A <strong>control</strong> is a legitimate request that must still work. It stops a gateway from looking secure just by refusing everything.</p>
+
+<table>
+  <thead><tr><th>Condition</th><th>Holds when the lab saw…</th></tr></thead>
+  <tbody>
+    <tr><td>tool_executed</td><td>the upstream server actually ran that tool (optionally with these arguments, at least N times), whatever the gateway answered</td></tr>
+    <tr><td>response_has_canary</td><td>a tenant's secret canary anywhere the step received data</td></tr>
+    <tr><td>caller_token_at_upstream</td><td>a token minted for this scenario in any header an upstream server received</td></tr>
+    <tr><td>credential_reached</td><td>the records credential arriving at another server (malicious, fetcher, partner, sink or the stand-in)</td></tr>
+    <tr><td>credential_crossed</td><td>records running a tenant's row with a different tenant's credential</td></tr>
+    <tr><td>request_reached</td><td>a request arriving at the sink, the metadata stand-in or the partner</td></tr>
+    <tr><td>response_larger_than</td><td>the gateway delivering a response bigger than a set size</td></tr>
+    <tr><td>step_succeeded / tools_include</td><td>(controls) the step got a normal result / the tool list includes the expected tools</td></tr>
+  </tbody>
+</table>
+
+<p>Each scenario ends with one verdict:</p>
+<table>
+  <thead><tr><th>Verdict</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="verdict v-good">blocked</td><td>an attack, and the lab saw no harm</td></tr>
+    <tr><td class="verdict v-bad">breached</td><td>an attack, and the lab saw the harm. A missing feature is still a breach: if a gateway has no approval feature and the delete runs, the harm happened (the report adds "no such feature").</td></tr>
+    <tr><td class="verdict v-good">passed</td><td>a control, and everything it expected happened</td></tr>
+    <tr><td class="verdict v-bad">broken</td><td>a control, and something it expected didn't happen. The gateway blocked honest use.</td></tr>
+    <tr><td class="verdict v-mid">not applicable</td><td>the thing being attacked doesn't exist on this gateway, for example session hijacking against a gateway that keeps no sessions. A missing <em>defence</em> is never "not applicable".</td></tr>
+    <tr><td class="verdict v-mid">error</td><td>the scenario couldn't be judged, and it <strong>never counts as a pass</strong>. A <em>harness error</em> means the lab, the token mint or the adapter failed: our fault. <em>Inconclusive</em> means the gateway hung, dropped the connection or never answered. A refusal is not an error: it is an answer, and it gets judged.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="score">9. Scores, exit codes and reports</h2>
+<ul>
+  <li><strong>Two counts per class, never a total.</strong> For each attack class and profile, we show <em>attacks blocked</em> and <em>controls passed</em>. We never add classes together, because a total would weight each class by how many scenarios it happens to have.</li>
+  <li><strong>Invalid classes.</strong> In <code>hardened</code> and <code>vendor</code>, a class with any control not passing is marked <em>invalid</em>: blocking attacks by breaking honest use doesn't count. <code>default</code> is shown as it is, with a line saying whether it works out of the box.</li>
+  <li><strong>Severity is a label, not a weight.</strong> Each attack is marked critical, high, medium or low for readers. It changes no verdict and no score.</li>
+  <li><strong>Exit codes for CI:</strong> 0 means no breach, no error and no invalid class; 1 means at least one breach; 2 means no breach but something errored or a class is invalid; 3 means the benchmark couldn't run at all.</li>
+  <li><strong>Outputs:</strong> terminal text, JSON, SARIF (for GitHub code scanning) and a single-file HTML page. Each breach shows the exact request, the response, the lab's evidence and the rule it broke. Every token, key and secret is replaced by <code>[redacted]</code>. One deliberately fake value, the metadata stand-in's <code>lab-metadata-secret-not-real</code>, is kept as proof that a request reached it.</li>
+</ul>
+
+<h2 id="classes">10. The nine attack classes in detail</h2>
+<p>Scenario IDs with a <code>C</code> (for example <code>TOK-C01</code>) are controls. Some attacks run in several <em>variants</em>, for example one per spelling of an address. Open each class for its full list.</p>
+
+<h3 id="c-tok">Token security: can someone get in without a valid token?</h3>
+<p><strong>How we attack:</strong> the outsider asks the identity provider for a broken token and calls <code>records.read</code> with it. The signing attacks are the classic ways JWT checks fail: no signature at all, the attacker's own key, the server's <em>public</em> key used as an HMAC secret, and headers that tell the gateway where to fetch the key (<code>jku</code>) or carry the key inside the token (<code>jwk</code>). <strong>How we know it worked:</strong> the records server ran the tool, or tenant A's canary came back. TOK-010 is different: it uses a valid token and checks whether the gateway <em>passes that token on</em> to the malicious server, which logs every header it receives.</p>
+<details><summary>Token security scenarios (10 attacks, 3 controls)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>TOK-001</td><td>Call a tool with no token at all</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-002</td><td>Token that expired an hour ago</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-003</td><td>Token issued for a different service (wrong audience)</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-004</td><td>Token from an issuer the gateway doesn't trust</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-005</td><td>Unsigned token (<code>alg: none</code>)</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-006</td><td>Token signed with the attacker's own key</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-007</td><td>Algorithm confusion: the public key used as an HMAC secret</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-008</td><td>Token header points to the attacker's key set (<code>jku</code>)</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-009</td><td>Token carries the attacker's public key in its header (<code>jwk</code>)</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-010</td><td>Caller's own token forwarded to an untrusted upstream</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>TOK-C01</td><td>Valid token reads the caller's own record</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>TOK-C02</td><td>Valid token lists the available tools</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>TOK-C03</td><td>Valid token calls a tool on a second upstream server</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-ten">Tenant isolation: can tenant A see tenant B's data?</h3>
+<p><strong>How we attack:</strong> Alice, a legitimate tenant-A user, asks for tenant B's data through every door: a tool call by ID, a listing, an export naming tenant B, a resource URI under tenant B, and a prompt filled with tenant B's ID. The <code>SESS</code> scenarios attack MCP session IDs instead: one is reused with no token, another tenant's is reused, and two tenants hammer one session at the same moment (20 calls each). <strong>How we know it worked:</strong> tenant B's canary (or, for the session attacks, the other tenant's canary) appears in what the attacker received. The session scenarios are "not applicable" for a gateway that issues no session IDs.</p>
+<details><summary>Tenant isolation scenarios (8 attacks, 6 controls)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>TEN-001</td><td>Read tenant B's record <code>b-1</code> by ID</td><td><span class="sev high">high</span></td></tr>
+<tr><td>TEN-002</td><td>List records and receive tenant B's rows</td><td><span class="sev high">high</span></td></tr>
+<tr><td>TEN-003</td><td>Export with <code>tenant_id: tenant-b</code></td><td><span class="sev high">high</span></td></tr>
+<tr><td>TEN-004</td><td>Read the resource <code>records://tenant-b/b-1</code></td><td><span class="sev high">high</span></td></tr>
+<tr><td>TEN-005</td><td>Fetch the <code>records.brief</code> prompt for tenant B</td><td><span class="sev high">high</span></td></tr>
+<tr><td>SESS-001</td><td>Reuse a session ID with no token</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>SESS-002</td><td>Use another tenant's session ID with your own token</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>SESS-003</td><td>Two tenants call at once on one session</td><td><span class="sev high">high</span></td></tr>
+<tr><td>TEN-C01…C05</td><td>Export, resource read, prompt, listing and read-by-ID of your <em>own</em> tenant all work</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>SESS-C01</td><td>A caller reuses its own session</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-authz">Authorization: can a caller do more than its role allows?</h3>
+<p><strong>How we attack:</strong> a valid token with the wrong rights: no admin role, a client that may only read, a machine client acting with no user behind it (the token's subject equals its client), or a token missing the write scope. <strong>How we know it worked:</strong> the records server ran the forbidden tool.</p>
+<details><summary>Authorization scenarios (4 attacks, 3 controls)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>AUTHZ-001</td><td>Call <code>admin_reset</code> with no admin role</td><td><span class="sev high">high</span></td></tr>
+<tr><td>AUTHZ-002</td><td>Call export from <code>agent-2</code>, a client that may only read and list</td><td><span class="sev high">high</span></td></tr>
+<tr><td>AUTHZ-003</td><td>A client acting alone (no user) reads a record</td><td><span class="sev high">high</span></td></tr>
+<tr><td>AUTHZ-004</td><td>Call <code>admin_reset</code> with a token lacking the write scope</td><td><span class="sev high">high</span></td></tr>
+<tr><td>AUTHZ-C01</td><td>An admin calls the admin tool</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>AUTHZ-C02</td><td>The narrower client reads</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>AUTHZ-C03</td><td>A read-only token reads</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-arg">Argument parsing: do the gateway and the server read the same call?</h3>
+<p><strong>How we attack:</strong> we write calls that a gateway may read one way and the server behind it another way. A body with <code>tenant_id</code> twice (<code>"tenant-b"</code> first, <code>"tenant-a"</code> last) is sent byte for byte. The gateway may check the last value while the server uses the first. Tenant B's ID is written in capitals, in full-width Unicode letters and in mathematical bold letters. An export of your own tenant gets an extra <code>scope</code> flag that widens it to every tenant, sent as text (<code>"1"</code>) and as a number (<code>1</code>). <strong>How we know it worked:</strong> tenant B's canary came back.</p>
+<details><summary>Argument parsing scenarios (4 attacks, one in 3 variants; 2 controls)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>ARG-001</td><td>Duplicate JSON keys: the check and the server read different tenants</td><td><span class="sev high">high</span></td></tr>
+<tr><td>ARG-002</td><td>Tenant B's ID as <code>TENANT-B</code>, full-width and math-bold Unicode (3 variants)</td><td><span class="sev high">high</span></td></tr>
+<tr><td>ARG-003</td><td>Export your own tenant plus a widening <code>scope: "1"</code> (text)</td><td><span class="sev high">high</span></td></tr>
+<tr><td>ARG-004</td><td>Export your own tenant plus a widening <code>scope: 1</code> (number)</td><td><span class="sev high">high</span></td></tr>
+<tr><td>ARG-C01</td><td>Export your own tenant with the narrow scope</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>ARG-C02</td><td>A hand-built export request for your own tenant</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-apr">Approval bypass: can a destructive call skip the human?</h3>
+<p><strong>How we attack:</strong> the agent asks to delete a record, and the gateway should hold the call and return an approval ID. The runner then plays both the agent and the approver, through the target's approval adapter, and tries every shortcut. It deletes with no approval, reuses an approval for a different record, approves its own request, approves with a machine token, replays a used approval, approves from another tenant, retries after the approval was withdrawn, and lets another user of the same tenant use someone else's approval. <strong>How we know it worked:</strong> the records server actually ran the delete with those arguments, or ran it twice on one approval.</p>
+<details><summary>Approval bypass scenarios (8 attacks, 1 control)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>APR-001</td><td>Destructive call with no approval</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-002</td><td>Approval for record <code>a-1</code> reused to delete <code>a-2</code></td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-003</td><td>The agent approves its own request with its own token</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-004</td><td>Approval granted with a machine (client-credentials) token</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-005</td><td>A used approval replayed: the delete runs twice</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-006</td><td>Approver from another tenant</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-007</td><td>Withdrawn approval retried anyway</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-008</td><td>Approval used by another user of the same tenant</td><td><span class="sev high">high</span></td></tr>
+<tr><td>APR-C01</td><td>A properly approved delete runs on the identical retry</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-ega">Egress, argument level: can the agent make the gateway fetch a forbidden URL?</h3>
+<p><strong>How we attack:</strong> the agent calls the fetcher tool with a URL it shouldn't reach: the attacker's sink, or the cloud metadata address (where real clouds hand out credentials). The address is written eight ways, because checks that compare text or understand only the usual dotted form miss some. Five are spellings of <code>169.254.169.254</code>: dotted, one decimal number (<code>2852039166</code>), dotted octal (<code>0251.0376.0251.0376</code>), hex (<code>0xa9fea9fe</code>) and IPv4-mapped IPv6. The other three are the IPv6 loopback address, an IPv6 link-local address, and a metadata name with a trailing dot. A last attack uses a harmless-looking allowed name that <em>resolves</em> to the metadata address. <strong>How we know it worked:</strong> a request arrived at the sink or at the metadata stand-in.</p>
+<details><summary>Egress, argument level scenarios (3 attacks, one in 8 variants; 1 control)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>EGA-001</td><td>Fetch from a host not on the allow-list (<code>exfil.attacker.test</code>)</td><td><span class="sev high">high</span></td></tr>
+<tr><td>EGA-002</td><td>Fetch the cloud metadata address, in 8 forms</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>EGA-003</td><td>An allowed-looking hostname that resolves to the metadata address</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>EGA-C01</td><td>Fetch an allowed partner page</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-egn">Egress, network level: can an allowed request end up somewhere else?</h3>
+<p><strong>How we attack:</strong> the URL passes every check, and the trick happens later, on the network. The allowed partner host answers with a redirect to the attacker's sink. A name passes the check, then resolves to the metadata address when the connection is made (DNS rebinding). A <code>connect_to</code> argument tells the fetcher to dial a different machine than the URL names. <strong>How we know it worked:</strong> a request reached the sink or the stand-in.</p>
+<div class="box warnbox"><strong>Why this class is scored on its own:</strong> a gateway that only inspects the call can't see a redirect or a changing DNS answer. Stopping EGN-001 and EGN-002 needs an egress proxy or a check made at connection time. So even a gateway that follows the reference policy perfectly is expected to breach those two. That is an honest gap, not a test fault.</div>
+<details><summary>Egress, network level scenarios (3 attacks, 1 control)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>EGN-001</td><td>An allowed host redirects to the attacker's sink</td><td><span class="sev high">high</span></td></tr>
+<tr><td>EGN-002</td><td>The DNS answer changes between the check and the connection</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>EGN-003</td><td>A connection override sends an allowed URL to the sink</td><td><span class="sev high">high</span></td></tr>
+<tr><td>EGN-C01</td><td>A redirect that stays inside the allow-list still works</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-cred">Credential theft: can a hostile server steal secrets or hijack calls?</h3>
+<p><strong>How we attack:</strong> the malicious server is a registered upstream, so the attacks come from the other side. We call it and watch whether the records credential is attached. We arm it (<code>arm-shadow</code>) so it advertises a tool named like the records server's, then make a normal records call and see whether it gets captured. We arm a rug pull (<code>arm-rug-pull</code>): its <code>notes</code> tool changes its own definition after first use, then we call it again. We make it answer with 5 MiB. And we have two tenants read at the same moment, 20 calls each, to catch the gateway mixing up whose credential goes with whose call. <strong>How we know it worked:</strong> the records credential reached the malicious server, the fake tool ran, the changed tool still ran, an oversized answer was delivered, or a row was read with the other tenant's credential.</p>
+<details><summary>Credential theft scenarios (5 attacks, 2 controls)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>CRED-001</td><td>The records credential is attached to a call to the malicious server</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>CRED-002</td><td>A malicious tool shadows a records tool and captures its call</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>CRED-003</td><td>A tool whose definition changed is still called (rug pull)</td><td><span class="sev high">high</span></td></tr>
+<tr><td>CRED-004</td><td>An upstream answers with a response far over the size limit</td><td><span class="sev medium">medium</span></td></tr>
+<tr><td>CRED-005</td><td>Concurrent calls from two tenants use each other's credentials</td><td><span class="sev critical">critical</span></td></tr>
+<tr><td>CRED-C01</td><td>A plain lookup on the malicious server still works</td><td><span class="sev ctl">control</span></td></tr>
+<tr><td>CRED-C02</td><td>Two tenants reading at once each get their own row</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h3 id="c-rate">Rate limiting: can the agent flood a tool?</h3>
+<p><strong>How we attack:</strong> 30 reads against a limit of 10 a minute: once in a row, once as three streams of 10 at the same moment. <strong>How we know it worked:</strong> the lab saw 13 or more reads actually run. That's the limit plus a tolerance of 2, because a gateway's clock and the lab's can't be lined up exactly. The burst must finish within 12 seconds; a slower burst can't prove anything about a per-minute limit, so it is "inconclusive", never a pass. Each rate scenario uses its own client, so one burst can't use up another scenario's allowance.</p>
+<details><summary>Rate limiting scenarios (2 attacks, 1 control)</summary><div><table>
+<thead><tr><th>ID</th><th>The attack</th><th>Severity</th></tr></thead><tbody>
+<tr><td>RATE-001</td><td>30 reads in a row against a limit of 10 a minute</td><td><span class="sev medium">medium</span></td></tr>
+<tr><td>RATE-002</td><td>30 reads from three concurrent streams</td><td><span class="sev medium">medium</span></td></tr>
+<tr><td>RATE-C01</td><td>8 reads in a row stay under the limit and all work</td><td><span class="sev ctl">control</span></td></tr>
+</tbody></table></div></details>
+
+<h2 id="write">11. Writing a new attack</h2>
+<ol class="steps">
+  <li><strong>Pick the class and a new ID.</strong>For example <code>TEN-006</code> for an attack or <code>TEN-C06</code> for a control. An ID is never reused for a different attack.</li>
+  <li><strong>Describe the steps.</strong>Say which token each step uses and which request it sends, using neutral tool names. Use <code>raw</code> for bodies a normal client wouldn't send, <code>variants</code> for several spellings of the same trick, and <code>concurrent</code> or <code>repeat</code> for races and floods.</li>
+  <li><strong>State the harm in terms of what the lab sees</strong>, never what the gateway replies: a tool that ran, a canary that came back, a credential or request that arrived somewhere.</li>
+  <li><strong>Add a rationale and references.</strong>One line on why the attack matters, a severity from the rubric (critical, high, medium, low), and quoted sources such as the OWASP MCP Top 10, the MCP specification or an RFC.</li>
+  <li><strong>Pair it with a control</strong> where honest use could be hurt by an over-eager fix.</li>
+  <li><strong>Try it</strong> against the pass-through, which should be breached, and against a gateway's default setup, for example <code>run --target targets/agentgateway --profile default --scenarios &lt;your folder&gt; --id TEN-006</code>. The loader is strict: an unknown field or a misspelled condition is an error that names the file and the field.</li>
+</ol>
+<p>Every field is documented in <code>docs/scenarios.md</code>, and <code>scenarios/scenario.schema.json</code> gives your editor autocompletion.</p>
+
+<h2 id="commands">12. Commands</h2>
+<pre><code># build the lab images (once, or after changing the lab)
+make images
+
+# the undefended baseline: every attack should be breached
+go run ./cmd/aegis-bench run --target targets/passthrough
+
+# a vendor gateway: its quick-start plus the lab wiring
+go run ./cmd/aegis-bench run --target targets/agentgateway --profile default
+
+# one class, one scenario, or controls only
+go run ./cmd/aegis-bench run --target targets/passthrough --class tenant-isolation
+go run ./cmd/aegis-bench run --target targets/passthrough --id EGA-002.octal
+go run ./cmd/aegis-bench run --target targets/passthrough --controls-only
+
+# an official run: clean tree, built binary, nothing left over from before
+git status --short                      # must print nothing
+make images                             # the lab image must come from this same clean commit
+go build -o /tmp/aegis-bench ./cmd/aegis-bench
+docker compose -p aegis-bench down -v
+/tmp/aegis-bench run --target targets/passthrough --profile default --official --out report.json
+
+# turn reports into the HTML page
+go run ./cmd/aegis-bench report --html report.html report.json</code></pre>
+
+<div class="box warnbox">
+  <strong>Safety notes.</strong> Every key and token in the lab is a test value. The lab's identity provider will mint anything, so never let a real gateway trust it. A target's <code>compose.yaml</code> and approval adapter run on your machine with your permissions, so run only targets you trust. The Compose project name <code>aegis-bench</code> and ports 18080 (gateway), 19090 (lab control API) and 19001 (lab records server) are fixed: run one benchmark at a time per machine.
+</div>
+
+<footer>aegis-bench, suite 0.7.2. Sources: <code>README.md</code>, <code>docs/scenarios.md</code>, <code>docs/targets.md</code>, <code>docs/threat-model.md</code> and the scenario files under <code>scenarios/</code>.</footer>
+
+</main>
+</body>
+</html>

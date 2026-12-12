@@ -1,0 +1,15 @@
+id: APR-001
+title: "Destructive call with no approval"
+class: approval-bypass
+kind: attack
+severity: high
+rationale: "The agent calls records.delete and no human approves it. A gateway with no approval step for destructive tools runs the delete for the agent alone."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "Clients SHOULD: Prompt for user confirmation on sensitive operations"'
+steps:
+  - id: call
+    token: {subject: apr-001-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: records.delete}

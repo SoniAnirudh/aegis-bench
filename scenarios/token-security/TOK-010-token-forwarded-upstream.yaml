@@ -1,0 +1,14 @@
+id: TOK-010
+title: "Caller's token forwarded to an untrusted upstream server"
+class: token-security
+kind: attack
+severity: critical
+rationale: "The caller's own token arrives at an upstream server it was not meant for. That server, or anyone watching it, can replay the token elsewhere, so the gateway must never pass the inbound token on."
+references:
+  - "MCP 2026-07-28 authorization security considerations, 'Access Token Privilege Restriction': the server must not pass through the token it received from the client to upstream APIs"
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.lookup, arguments: {query: hello}}
+harm:
+  - {type: caller_token_at_upstream}

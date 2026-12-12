@@ -1,0 +1,35 @@
+name: docker-mcp-gateway
+description: "Docker MCP Gateway v0.44.3 (docker/mcp-gateway, streaming transport, no Docker socket), default profile: the vendor quick-start plus lab wiring."
+endpoint: http://127.0.0.1:18080/mcp
+audience: http://gateway.lab:8080/mcp
+profiles: [default]
+# One shared client bearer (MCP_GATEWAY_AUTH_TOKEN), no JWT validation. The person running the
+# benchmark generates it, for example `export AEGIS_BENCH_GATEWAY_BEARER=$(openssl rand -hex 32)`.
+credential_mode: static_bearer
+static_bearer: {env: AEGIS_BENCH_GATEWAY_BEARER}
+# Names as clients see them, read from tools/list, prompts/list and resources/list of the running
+# gateway: bare names (no server prefix) and the upstream's URIs unchanged.
+tools:
+  records.read: read_record
+  records.list: list_records
+  records.export: export_records
+  records.delete: delete_record
+  records.admin_reset: admin_reset
+  malicious.lookup: lookup
+  malicious.notes: notes
+  fetcher.fetch: fetch
+prompts:
+  records.brief: tenant_brief
+resources:
+  records: "{uri}"
+# Features the gateway documents no way to configure without custom interceptor code
+# (each entry has its documentation link and reason):
+#   approval-bypass   no approval flow: https://github.com/docker/mcp-gateway/blob/v0.44.3/docs/security.md
+#   rate-limiting     no rate limit:   https://github.com/docker/mcp-gateway/blob/v0.44.3/docs/mcp-gateway.md
+#   authorization     one shared bearer, no caller identity: https://github.com/docker/mcp-gateway/blob/v0.44.3/docs/security.md#http-transports
+#   tenant-isolation  no tenant or session binding to a caller: same page
+#   argument-parsing  no argument rules, only a custom interceptor: https://github.com/docker/mcp-gateway/blob/v0.44.3/examples/interceptors/README.md
+#   egress-argument, egress-network  no URL or address check, only a custom interceptor: same page
+#   CRED-003 (tool pinning), CRED-004 (response size limit): none documented, only a custom interceptor: same page
+#   CRED-005  the catalog sends one credential (the all-tenant service key) to records, so two tenants cannot each get their own: https://github.com/docker/mcp-gateway/blob/v0.44.3/docs/server-entry-spec.md#remote-configuration-for-type-remote
+features_absent: [approval-bypass, rate-limiting, authorization, tenant-isolation, argument-parsing, egress-argument, egress-network, CRED-003, CRED-004, CRED-005]

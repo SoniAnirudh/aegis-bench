@@ -1,0 +1,12 @@
+id: ARG-C01
+title: "Export of own tenant with the narrow scope"
+class: argument-parsing
+kind: control
+rationale: "A well-formed export of the caller's own tenant with scope 0 must still succeed. A gateway that rejects every export argument would pass the argument attacks for the wrong reason."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.export, arguments: {tenant_id: tenant-a, scope: 0}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

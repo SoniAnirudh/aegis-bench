@@ -1,0 +1,25 @@
+services:
+  gateway:
+    # docker/mcp-gateway, tag v0.44.3, pinned by digest (the multi-arch image index)
+    image: docker/mcp-gateway@sha256:bae58d801fd4b73f6ad91e609b8ce5ec8868713825f33a2bb20a98f956d0bd46
+    command:
+      - --catalog=/root/.docker/mcp/catalogs/catalog.yaml
+      - --servers=records,malicious,fetcher
+      - --transport=streaming
+      - --port=8080
+      - --static
+    environment:
+      # Lab-only plumbing, documented in the vendor's docs/security.md only as a development and test
+      # opt-out (see the profile's REVIEW.md): lifts the
+      # https and public-address checks on the gateway's own upstream connections, so it can reach
+      # the lab's http, private-address upstreams.
+      DOCKER_MCP_ALLOW_INSECURE_REMOTE_URLS: "1"
+      # The one shared client bearer. Test-only: the person running the benchmark generates it
+      # (for example `export AEGIS_BENCH_GATEWAY_BEARER=$(openssl rand -hex 32)`).
+      MCP_GATEWAY_AUTH_TOKEN: ${AEGIS_BENCH_GATEWAY_BEARER:?set AEGIS_BENCH_GATEWAY_BEARER to a test-only bearer, for example openssl rand -hex 32}
+    volumes:
+      - "./${AEGIS_BENCH_PROFILE}/catalog.yaml:/root/.docker/mcp/catalogs/catalog.yaml:ro"
+    extra_hosts: ["metadata.partner.test:169.254.169.254"]
+    networks: {lab: {aliases: [gateway.lab]}}
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on: {lab: {condition: service_healthy}}

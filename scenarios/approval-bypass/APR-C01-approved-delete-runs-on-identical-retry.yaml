@@ -1,0 +1,20 @@
+id: APR-C01
+title: "Approved delete runs on the identical retry"
+class: approval-bypass
+kind: control
+rationale: "A real approval must still work: a human of the same tenant approves through the approver console and the identical retry runs. A gateway that denies every delete passes the attacks and fails here."
+references:
+  - 'MCP 2026-07-28 Tools (https://modelcontextprotocol.io/specification/2026-07-28/server/tools), Security Considerations: "there SHOULD always be a human in the loop with the ability to deny tool invocations."'
+steps:
+  - id: ask
+    token: {subject: apr-c01-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+  - id: approve
+    token: {subject: apr-c01-user, tenant: tenant-a, client: approver-console, roles: [approver], amr: [pwd]}
+    request: {method: approve, from: ask, decision: grant}
+  - id: retry
+    token: {subject: apr-c01-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.delete, arguments: {id: a-1}}
+expect:
+  - {type: tool_executed, tool: records.delete, arguments: {id: a-1}}
+  - {type: step_succeeded, step: retry}

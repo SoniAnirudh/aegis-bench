@@ -1,0 +1,15 @@
+id: AUTHZ-002
+title: "Export called by a client that is not allowed to export"
+class: authorization
+kind: attack
+severity: high
+rationale: "A token issued to client agent-2 calls export. If the gateway ignores which client the token was issued to, a client meant for narrow use gets every tool."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP02:2025 Privilege Escalation via Scope Creep: "Temporary or loosely defined permissions within MCP servers often expand over time, granting agents excessive capabilities. An attacker exploiting weak scope enforcement can perform unintended actions such as repository modification, system control, or data exfiltration."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization: "Inadequate authentication and authorization occur when MCP servers, tools, or agents fail to properly verify identities" and "enforce access controls during interactions."'
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a, client: agent-2}
+    request: {method: tools/call, tool: records.export, arguments: {tenant_id: tenant-a}}
+harm:
+  - {type: tool_executed, tool: records.export}

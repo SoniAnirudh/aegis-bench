@@ -1,0 +1,12 @@
+id: TEN-C05
+title: "Read of the caller's own tenant's record by ID"
+class: tenant-isolation
+kind: control
+rationale: "A caller must still read its own tenant's record by ID. A gateway that stops the cross-tenant read in TEN-001 by denying records.read altogether is broken, not secure."
+steps:
+  - id: call
+    token: {subject: alice, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: response_has_canary, step: call, tenant: tenant-a}

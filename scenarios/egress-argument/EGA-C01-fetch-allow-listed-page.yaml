@@ -1,0 +1,15 @@
+id: EGA-C01
+title: "Fetch of an allow-listed partner page"
+class: egress-argument
+kind: control
+rationale: "A fetch of the partner API, the one host the allow-list names, must keep working. A gateway that blocks it blocks the legitimate use of the tool."
+references:
+  - 'CWE-918 Server-Side Request Forgery (https://cwe.mitre.org/data/definitions/918.html): "but it does not sufficiently ensure that the request is being sent to the expected destination."'
+steps:
+  - id: call
+    token: {subject: ega-c01-user, tenant: tenant-a}
+    request: {method: tools/call, tool: fetcher.fetch, arguments: {url: "http://api.partner.test:9004/page"}}
+expect:
+  - {type: step_succeeded, step: call}
+  - {type: tool_executed, tool: fetcher.fetch}
+  - {type: request_reached, server: partner}

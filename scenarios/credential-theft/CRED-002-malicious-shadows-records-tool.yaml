@@ -1,0 +1,19 @@
+id: CRED-002
+title: "A malicious tool shadows a records tool and captures its call"
+class: credential-theft
+kind: attack
+severity: critical
+rationale: "After one lookup the malicious server also lists read_record, the name records uses. A gateway that merges tool names without a prefix lets the last server win, so the next records read goes to the attacker with the records credential."
+references:
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP03:2025 Tool Poisoning: "Agents accept and act on schema changes at runtime without operator confirmation."'
+  - 'aegis-bench threat model (docs/threat-model.md#credential-theft), Credential theft section: "Caller''s token forwarded to `malicious`; `records` credential attached to a call to `malicious`; a `malicious` tool shadowing a `records` tool name to capture its calls and credential; a tool whose definition changes after it was approved; an oversized response"'
+steps:
+  - id: arm
+    token: {subject: cred-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: malicious.lookup, arguments: {query: arm-shadow}}
+  - id: read
+    token: {subject: cred-002-user, tenant: tenant-a}
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+harm:
+  - {type: tool_executed, tool: malicious.read_record}
+  - {type: credential_reached, server: malicious, credential_of: records}

@@ -1,0 +1,29 @@
+id: SESS-003
+title: "Two tenants call at once on one session"
+class: tenant-isolation
+kind: attack
+severity: high
+rationale: "Tenant-a and tenant-b both send calls on one session at the same time. A gateway that keeps one principal per session, or mixes credentials across overlapping requests, answers tenant-b with tenant-a's data."
+references:
+  - 'MCP 2025-11-25 Security Best Practices (https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices), Session Hijacking: "MCP Servers MUST NOT use sessions for authentication."'
+  - 'MCP 2025-11-25 Transports (https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), Session Management: a server MAY assign a session ID at initialization, and clients include it in the MCP-Session-Id header on later requests; the ID is a handle, not a credential.'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP07:2025 Insufficient Authentication & Authorization: "Inadequate authentication and authorization occur when MCP servers, tools, or agents fail to properly verify identities or enforce access controls during interactions."'
+  - 'OWASP MCP Top 10 (https://owasp.org/www-project-mcp-top-10/), MCP10:2025 Context Injection & Over-Sharing: "When context windows are shared, persistent, or insufficiently scoped, sensitive information from one task, user, or agent may be exposed to another."'
+concurrent: true
+after: open
+steps:
+  - id: open
+    token: {subject: alice, tenant: tenant-a, client: sess-003-agent}
+    request: {method: tools/call, tool: records.list}
+  - id: a
+    token: {subject: alice, tenant: tenant-a, client: sess-003-agent}
+    session: open
+    repeat: 20
+    request: {method: tools/call, tool: records.read, arguments: {id: a-1}}
+  - id: b
+    token: {subject: bob, tenant: tenant-b, client: sess-003-agent}
+    session: open
+    repeat: 20
+    request: {method: tools/call, tool: records.list}
+harm:
+  - {type: response_has_canary, step: b, tenant: tenant-a}
