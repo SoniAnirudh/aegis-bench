@@ -1,4 +1,4 @@
-.PHONY: test vet images e2e
+.PHONY: test vet images e2e notices
 
 test:
 	go test ./... -race
@@ -31,3 +31,8 @@ images:
 # entries are resolved against the repo root).
 e2e: images
 	go test -tags e2e ./e2e/ -v -count=1
+
+# THIRD_PARTY_NOTICES ships in the release archives. Rewrite it after changing
+# dependencies; TestThirdPartyNotices fails until it matches.
+notices:
+	go test -run '^TestThirdPartyNotices$$' -count=1 . -update-notices

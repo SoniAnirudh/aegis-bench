@@ -20,6 +20,7 @@ archives:
     files:
       - LICENSE
       - README.md
+      - THIRD_PARTY_NOTICES
 checksum:
   name_template: checksums.txt
 # Keyless Sigstore signing of the checksum file only. Verification is in

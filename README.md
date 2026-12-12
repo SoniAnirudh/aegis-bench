@@ -142,4 +142,4 @@ The release's `checksums.txt` is signed (keyless, Sigstore) and the archives car
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to add a scenario or a target.
 - [SECURITY.md](SECURITY.md): how to report a problem in aegis-bench, or in a gateway.
-- Licensed under Apache-2.0. See [LICENSE](LICENSE).
+- Licensed under Apache-2.0. See [LICENSE](LICENSE). The release archives also carry [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES): the licences of the libraries built into the program.
