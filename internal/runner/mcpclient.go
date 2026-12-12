@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package runner drives scenarios against a gateway under test.
 package runner
 

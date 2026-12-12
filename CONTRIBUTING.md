@@ -2,6 +2,8 @@
 
 Thank you for helping. By contributing you agree that your work is licensed under Apache-2.0, the same licence as the project. There is no CLA.
 
+Sign off each commit with `git commit -s`. This adds a `Signed-off-by:` line, which says you agree to the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change, or otherwise have the right to submit it under the project's licence.
+
 ## Adding a scenario
 
 1. Write the scenario file against [scenarios/scenario.schema.json](scenarios/scenario.schema.json). The ID rules and every field are in [docs/scenarios.md](docs/scenarios.md).
@@ -17,5 +19,7 @@ Follow [docs/targets.md](docs/targets.md). For a target you keep outside this re
 ## Before you open a pull request
 
 - Keep changes small and focused.
+- Start each new Go file with a copyright line and `// SPDX-License-Identifier: Apache-2.0`, like the other files.
+- If you add or update a dependency, run `make notices` to refresh [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 - Use plain words in docs. Put technical detail in a collapsible `<details>` block.
 - Do not add results or scores of a vendor gateway.

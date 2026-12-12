@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package compose runs Docker Compose for one named project: the lab plus the
 // target under test. It is a thin wrapper that turns the failures a user can
 // act on (Docker not running, a port in use, an image not built) into plain

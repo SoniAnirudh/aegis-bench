@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Command passthrough runs the undefended pass-through proxy: the benchmark's
 // baseline target. It performs no authentication and is not a product.
 package main

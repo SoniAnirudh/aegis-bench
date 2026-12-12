@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Command aegis-bench attacks MCP gateways. `run` starts the lab and a target
 // with Docker Compose, replays the attack and control scenarios, prints the
 // report and exits 0, 1 or 2 by the result (3 when the benchmark could not

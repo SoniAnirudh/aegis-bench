@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package provenance records where a configuration under test came from, when
 // it was frozen, and what one run of the benchmark was made of. A frozen
 // configuration is the one a published result may name: its hash proves the

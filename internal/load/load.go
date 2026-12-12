@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package load measures what a gateway adds to a call: the same tool call is
 // timed straight against the lab's records server and through the gateway,
 // with and without the gateway's protections, and the difference is reported.

@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package passthrough is a deliberately unsafe MCP proxy. It performs no
 // authentication, no authorization and no filtering of any kind: it forwards
 // every tool, resource, resource template and prompt request to its upstream

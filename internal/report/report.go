@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package report turns runner results into the summary, the JSON report, the
 // terminal report and the process exit code. Its counting rules decide what is
 // published about a gateway: a result that cannot be classified is an error

@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package labclient is the benchmark runner's client for the lab control API.
 package labclient
 

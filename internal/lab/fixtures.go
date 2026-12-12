@@ -1,3 +1,6 @@
+// Copyright 2026 Anirudh Soni
+// SPDX-License-Identifier: Apache-2.0
+
 // Package lab holds the shared fixtures and event recording for the benchmark lab.
 package lab
 
